@@ -191,9 +191,9 @@ export interface DueTriggers {
   /** Keys of `at` and `cron` triggers active here with no record: the caller records `now`. */
   baselines: string[];
   /**
-   * Keys of every trigger that fires on this machine. A record of any other key is stale: the
-   * caller drops it, so a trigger that becomes active again starts from then, never from a time
-   * weeks ago.
+   * Keys of every trigger that fires on this machine, and of those in a set that waits for a
+   * person to trust it again. A record of any other key is stale: the caller drops it, so a
+   * trigger that becomes active again starts from then, never from a time weeks ago.
    */
   active: string[];
   /** Roots this machine turned triggers on for whose set it does not trust. */
@@ -217,6 +217,10 @@ export function dueTriggers(
     const rt = rootTriggers(r, cfg);
     if ((rt.trust === 'untrusted' || rt.trust === 'changed') && rt.hash) {
       out.untrusted.push({ root: r.name, trust: rt.trust, count: rt.defs.length, hash: rt.hash });
+      // The set waits for a person to trust it again. Its triggers keep their last fire, so
+      // trusting it again fires none of them early: an `every` trigger with no record fires at
+      // once, and any edit to the set (even to another trigger) would fire it again.
+      for (const t of rt.set.triggers) out.active.push(triggerKey(r.name, t.name));
       continue;
     }
     for (const t of rt.set.triggers) {

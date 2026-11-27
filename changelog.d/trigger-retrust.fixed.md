@@ -1,0 +1,1 @@
+- A scheduled trigger no longer fires again each time its trigger set is trusted again: editing any trigger file, then trusting the set, kept firing every `every` trigger in it at once.

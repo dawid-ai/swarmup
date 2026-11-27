@@ -166,6 +166,25 @@ describe('git triggers', () => {
     expect(untrusted[0]?.why).toBe('not trusted here (swarmup defs trust --root test)');
   });
 
+  it('keep the last fire while the set waits for trust again, so trusting it fires nothing early', () => {
+    const { repo } = setup();
+    roleFile(repo, 'fake:writer');
+    const hourly = 'every: 1h\naction: run\nagent: fake:writer\n';
+    const other = 'every: 24h\naction: run\nagent: fake:writer\n';
+    trigger(repo, 'hourly', hourly);
+    const roots = [{ name: 'test', dir: join(repo, '.swarmup') }];
+    const now = Date.now();
+    const state = { 'test/hourly': now - 10 * 60_000 };
+    // Another trigger joins the set: the set changed, so nothing fires, and the record stays.
+    trigger(repo, 'other', other);
+    const waiting = dueTriggers(roots, consent({ hourly }), undefined, state, now);
+    expect(waiting.untrusted.map((u) => u.trust)).toEqual(['changed']);
+    expect(waiting.active).toContain('test/hourly');
+    // Trusted again ten minutes after it fired: the hourly trigger is not due yet.
+    const trusted = dueTriggers(roots, consent({ hourly, other }), undefined, state, now);
+    expect(trusted.due.map((d) => d.key)).toEqual(['test/other']);
+  });
+
   it('forget the last fire of a trigger that stopped firing, so it starts again from then', async () => {
     const { sup, repo } = setup({ opsd: consent({ digest: DIGEST }) });
     roleFile(repo, 'fake:writer');
