@@ -410,7 +410,8 @@ export interface HookLogEntry {
   via: 'listener' | 'fire';
   root?: string;
   trigger?: string;
-  status: 'accepted' | 'refused';
+  /** `ignored`: a duplicate of a delivery taken already, answered 200 and not acted on again. */
+  status: 'accepted' | 'refused' | 'ignored';
   code: number;
   reason?: string;
   delivery?: string;
@@ -799,7 +800,7 @@ export class HookListener {
     if (keys.some((k) => seen[k.key] !== undefined)) {
       this.log({
         ...where,
-        status: 'refused',
+        status: 'ignored',
         code: 200,
         reason: 'duplicate',
         ...(delivery ? { delivery } : {}),

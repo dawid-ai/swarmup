@@ -826,7 +826,8 @@ the API, its own port, and no API token or run token is valid on it.
   user config: `POST /api/settings` refuses runs. A paused swarmupd files findings and runs no
   action. An accepted delivery answers 202 and writes a `trigger` line to `opsd.log`.
 - **The log:** each delivery, accepted or refused, is a line of `hooks.log` in the state folder:
-  the time, root and trigger, the status code, the reason, the delivery id, and what it made.
+  the time, root and trigger, the status code, the reason, the delivery id, and what it made. A
+  duplicate of a delivery taken already is `ignored`: it answers 200 and does nothing again.
   Never the body, a signature or a secret. Each kind of refusal (404, 401, 413, 429) is logged
   one line at a time for the first 10 a minute; the rest go into one summary line, so a flood
   never pushes real deliveries out of the log.
