@@ -1,0 +1,1 @@
+- A trigger with `action: repeat` and no `repeat` key reports "action: repeat needs a `repeat` key" instead of "action: action repeat needs repeat"; the other action checks read the same way.

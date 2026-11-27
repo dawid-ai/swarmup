@@ -441,6 +441,23 @@ describe('improvement trigger', () => {
     return ref;
   }
 
+  it('files a requested task for the person when the improver takes no work here', async () => {
+    const w = await world({ enabled: false, agent: 'claude:missing' });
+    shownNote(w);
+    // Fold into role in the app: no run would pick up a task for claude:missing.
+    const asked = w.improver.requestNotes('claude:engineer', 'human:dawid');
+    expect(asked.owner).toBe('human:dawid');
+    const body = w.as('human:dawid').showEvents(asked.id).body;
+    expect(body).toContain('claude:missing is not a configured agent');
+    expect(body).toContain('**Propose a change**');
+    // The improver's own trigger still files for the improver, or warns.
+    const ok = await world({ enabled: false });
+    shownNote(ok);
+    expect(ok.improver.requestNotes('claude:engineer', 'human:dawid').owner).toBe(
+      'claude:improver',
+    );
+  });
+
   it('files a learn-note task with notes on, once per note, and on request', async () => {
     const w = await world({ enabled: false, notes: true });
     const ref = shownNote(w);

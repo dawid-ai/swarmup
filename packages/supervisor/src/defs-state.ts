@@ -9,7 +9,7 @@ import {
   DEF_FOLDERS,
   definitionsFingerprint,
   defsRefGit,
-  gitWhy,
+  defsRefWhy,
   keepDefsSnapshot,
   keptDefsSnapshot,
   loadDefinitions,
@@ -39,9 +39,9 @@ export async function readDefsAtRefAsync(dir: string, ref: string): Promise<Defs
     commit = (await gitAsync(dir, defsRefGit.commit(ref))).trim();
     names = (await gitAsync(dir, defsRefGit.list(ref))).split('\n').filter(Boolean);
   } catch (err) {
-    throw new OpsError(`git cannot read ${ref} in ${dir}: ${gitWhy(err)}`, 2);
+    throw new OpsError(defsRefWhy(dir, ref, err), 2);
   }
-  if (!commit) throw new OpsError(`git cannot read ${ref} in ${dir}: no such commit`, 2);
+  if (!commit) throw new OpsError(`ref ${ref} names no commit in this repo`, 2);
   const files = await Promise.all(
     names.map(async (n): Promise<[string, string]> => [
       n,
@@ -79,10 +79,7 @@ export async function keepRefVariants(roots: readonly DefsRoot[]): Promise<void>
         if (kept && !('error' in kept) && kept.commit === commit) continue;
         keepDefsSnapshot(root.dir, ref, await readDefsAtRefAsync(root.dir, ref));
       } catch (err) {
-        const error =
-          err instanceof OpsError
-            ? err.message
-            : `git cannot read ${ref} in ${root.dir}: ${gitWhy(err)}`;
+        const error = err instanceof OpsError ? err.message : defsRefWhy(root.dir, ref, err);
         keepDefsSnapshot(root.dir, ref, { error });
       }
     }

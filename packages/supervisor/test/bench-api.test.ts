@@ -81,7 +81,7 @@ const SET = (id: string): string =>
     '',
   ].join('\n');
 
-async function benchApi(mode: 'done' | 'hang' = 'done') {
+async function benchApi(mode: 'done' | 'hang' = 'done', opsd: Record<string, unknown> = {}) {
   const repo = temp();
   const extra = temp();
   const extraSet = join(extra, 'extra.yaml');
@@ -90,7 +90,7 @@ async function benchApi(mode: 'done' | 'hang' = 'done') {
   writeFileSync(runner, FAKE_RUNNER);
   const { sup } = await setupAsync({
     repo,
-    opsd: { bench: { sets: [extraSet, join(extra, 'missing.yaml')] } },
+    opsd: { bench: { sets: [extraSet, join(extra, 'missing.yaml')] }, ...opsd },
     env: { SWARMUP_BENCH_CLI: runner, FAKE_BENCH: mode },
   });
   // A set in the root's own benchmarks folder, and one that does not read.
@@ -140,6 +140,26 @@ describe('bench API', () => {
           { id: 'E-2', title: 'Fix it', base: 'main' },
         ],
       });
+    } finally {
+      await api.close();
+    }
+  });
+
+  it("plans agent attempts with the machine's runtime command", async () => {
+    const { api, call, demo, under } = await benchApi('done', {
+      runtimes: { claude: { command: 'stand-in-claude', args: ['--stand-in'] } },
+    });
+    try {
+      const res = await call('POST', '/api/bench/run', {
+        set: demo,
+        repo: under,
+        mode: 'agent',
+        entries: ['E-2'],
+        dry_run: true,
+      });
+      expect(res.status).toBe(200);
+      const lines = (res.data.plan as { lines: string[] }).lines.join('\n');
+      expect(lines).toContain('command: stand-in-claude --stand-in -p');
     } finally {
       await api.close();
     }

@@ -254,6 +254,16 @@ export interface VariantInfo {
   proposal?: ProposalMeta;
 }
 
+/**
+ * Whether a problem at `path` is about another variant's entry in `swarm.yaml`
+ * (`variants.<other>...`): every variant reads the base `swarm.yaml`, but such a problem belongs
+ * to the variant it names.
+ */
+export function otherVariantsProblem(path: string, name: string): boolean {
+  const named = /^variants\.([^.]+)(?:\.|$)/.exec(path)?.[1];
+  return named !== undefined && named !== name;
+}
+
 /** A variant of a store, read and checked against the base and the policy. */
 export function variantInfo(rootDir: string, name: string): VariantInfo {
   const dir = variantDir(rootDir, name);
@@ -269,7 +279,9 @@ export function variantInfo(rootDir: string, name: string): VariantInfo {
   const overlay = set?.overlay ? new Map(Object.entries(set.overlay)) : new Map<string, string>();
   const after = set ? new Map(Object.entries(set.texts)) : baseTexts;
   for (const p of set?.problems ?? []) {
-    if (p.severity === 'error') problems.push(`${p.file}:${p.line}: ${p.path}: ${p.message}`);
+    if (p.severity === 'error' && !otherVariantsProblem(p.path, name)) {
+      problems.push(`${p.file}:${p.line}: ${p.path}: ${p.message}`);
+    }
   }
   // A ref variant changes what differs between the base and the ref, as an overlay would.
   const fromRef = base.swarm?.variants?.[name]?.from_ref;
@@ -372,10 +384,12 @@ export function applyVariantToBase(
   files: Record<string, PromotedFile>;
 } {
   const set = loadDefinitions(rootDir, { variant: name });
-  if (!set.ok) {
-    const first = set.problems.find((p) => p.severity === 'error');
+  const first = set.problems.find(
+    (p) => p.severity === 'error' && !otherVariantsProblem(p.path, name),
+  );
+  if (first) {
     throw new OpsError(
-      `variant '${name}' does not check: ${first ? `${first.path}: ${first.message}` : 'errors'}; fix or reject it`,
+      `variant '${name}' does not check: ${first.path}: ${first.message}; fix or reject it`,
     );
   }
   const overlay = readOverlay(variantDir(rootDir, name));

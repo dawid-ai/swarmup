@@ -412,10 +412,11 @@ describe('inbound hook listener', () => {
     );
     expect(sameId.status).toBe(200);
     expect(findings(h)).toHaveLength(1);
-    expect(h.log().map((e) => e.reason ?? e.status)).toEqual([
-      'accepted',
-      'duplicate',
-      'duplicate',
+    // A duplicate is ignored, not refused: nothing went wrong.
+    expect(h.log().map((e) => [e.status, e.reason])).toEqual([
+      ['accepted', undefined],
+      ['ignored', 'duplicate'],
+      ['ignored', 'duplicate'],
     ]);
   });
 

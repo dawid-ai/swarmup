@@ -42,7 +42,7 @@ import {
   stopBenchTree,
   writeBenchStatus,
 } from './bench.js';
-import type { BenchConfig } from './config.js';
+import type { BenchConfig, RuntimeConfig } from './config.js';
 import type { BenchResultRow } from './state-db.js';
 
 /** What the bench API needs of swarmupd. */
@@ -55,6 +55,8 @@ export interface BenchHost {
   /** The user config file, which relative paths in `swarmupd.bench` are read from. */
   configPath: string;
   env: NodeJS.ProcessEnv;
+  /** `swarmupd.runtimes`, so a plan shows the command the runner starts. */
+  runtimes?: Record<string, RuntimeConfig>;
 }
 
 /** One entry of a set, as the app lists it. */
@@ -544,6 +546,7 @@ export class BenchRuns {
       ...(req.mode === 'reference' ? { referenceDir: resolve(req.reference_dir!) } : {}),
       dryRun: true,
       env: host.env,
+      ...(host.runtimes ? { runtimes: host.runtimes } : {}),
       log: () => {},
     };
     const planned = planBench(opts);

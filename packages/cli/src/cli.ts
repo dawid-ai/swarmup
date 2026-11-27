@@ -51,6 +51,7 @@ import {
   surveyRepo,
   formatMinutes,
   checkRoot,
+  criteriaCheckMessage,
   criterionWhat,
   doneWhenArg,
   parseCriteriaResults,
@@ -2079,8 +2080,7 @@ async function criteriaCheck(ctx: Ctx, ref: string): Promise<number> {
   }
   if (ids.length > 0 && !ctx.opts['no-record']) {
     const failed = ids.filter((id) => results[id]!.result === 'fail');
-    const summary = failed.length > 0 ? `failed: ${failed.join(', ')}` : 'all passed';
-    ws.recordCriteriaCheck(ref, results, `Checked ${ids.length} criteria in ${cwd}: ${summary}.`);
+    ws.recordCriteriaCheck(ref, results, criteriaCheckMessage(ids.length, failed));
   }
   return ids.some((id) => results[id]!.result === 'fail') ? 1 : 0;
 }
@@ -2809,7 +2809,7 @@ const COMMANDS: Record<string, Command> = {
     usage:
       'ask ID QUESTION [--to ID | --human] [--recommend TEXT] [--reason direction|access|irreversible|external]',
     summary:
-      'block on a question to the PM (--human: to the human; --to: someone else); --recommend names the option you would pick; --reason says why only a person can answer',
+      'block on a question to the PM (--human: to the human; --to: someone else); --recommend names the option you would pick; --reason says why only a person can answer: direction (a change of goal, scope or priority), access (an account, credential, permission or payment only the person has), irreversible (deleting data, publishing, releasing or another step that cannot be undone) or external (an answer only the person can get from someone outside)',
     options: {
       to: { type: 'string' },
       human: { type: 'boolean' },
@@ -4251,7 +4251,7 @@ export function run(argv: string[], io: Io): number | Promise<number> {
   }
   const cmd = COMMANDS[name];
   if (!cmd) {
-    io.err(`ops: unknown command '${name}'. Run 'swarmup help'.`);
+    io.err(`swarmup: unknown command '${name}'. Run 'swarmup help'.`);
     return 2;
   }
   try {

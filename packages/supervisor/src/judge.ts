@@ -787,7 +787,8 @@ export function judgeMessage(j: TaskJudgement, base: string, cfg: JudgeConfig): 
   const first = Object.values(j.outcomes)[0];
   const who = [cfg.runtime, first?.model ?? cfg.model].filter(Boolean).join(' ');
   const cost = costText(j.costUsd);
-  return `Judged ${parts.length} rubric criteria against ${base} (${j.mergeBase.slice(0, 12)}) with ${who}: ${parts.join('; ')}.${cost ? ` Cost ${cost}.` : ''}`;
+  const what = parts.length === 1 ? 'criterion' : 'criteria';
+  return `Judged ${parts.length} rubric ${what} against ${base} (${j.mergeBase.slice(0, 12)}) with ${who}: ${parts.join('; ')}.${cost ? ` Cost ${cost}.` : ''}`;
 }
 
 // ---- The app's Judge ----------------------------------------------------------------------------

@@ -35,6 +35,7 @@ export {
   clearDefsSnapshots,
   DEFS_REF_RE,
   defsRefGit,
+  defsRefWhy,
   defsSnapshotAt,
   gitWhy,
   keepDefsSnapshot,

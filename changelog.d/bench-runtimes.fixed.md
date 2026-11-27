@@ -1,0 +1,1 @@
+- `swarmup bench run` and **Run benchmark** in the app start agents with the machine's `swarmupd.runtimes` command, args and settings, as normal runs do. Before, they always started the plain `claude` or `codex` command, even on a machine set up with a wrapper or a stand-in.

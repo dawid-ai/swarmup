@@ -545,6 +545,7 @@ function contentTasks(campaign: boolean): PlannedTask[] {
 export const CONTENT_TEMPLATES: ProjectTemplate[] = [
   {
     id: 'campaign',
+    mapType: 'campaign',
     description:
       'a marketing campaign: posts, a calendar, brand voice, claims and rubrics; a person publishes',
     agents: [
@@ -564,6 +565,7 @@ export const CONTENT_TEMPLATES: ProjectTemplate[] = [
   },
   {
     id: 'content',
+    mapType: 'campaign',
     description:
       'content such as a blog or a newsletter: brand voice, claims and rubrics; a person publishes',
     agents: [

@@ -95,6 +95,21 @@ describe('old names until 0.4 (AO-0199)', () => {
     expect(plain).toEqual({ code: 0, out: 'claude:qa\n', err: '' });
   });
 
+  it('names swarmup in the unknown command message, under the ops alias too', () => {
+    const env = cleanEnv({ SWARMUP_CONFIG: join(cwd, 'none.yml') });
+    for (const entry of [mainJs, opsJs]) {
+      const r = spawnSync(process.execPath, [entry, 'schedule', 'list'], {
+        cwd,
+        env,
+        encoding: 'utf8',
+        windowsHide: true,
+      });
+      expect(r.status).toBe(2);
+      expect(r.stderr).toContain("swarmup: unknown command 'schedule'. Run 'swarmup help'.");
+      expect(r.stderr).not.toMatch(/^ops:/m);
+    }
+  });
+
   it('reads an OPS_* variable when the SWARMUP_* one is unset, and prefers the new one', () => {
     const config = join(cwd, 'none.yml');
     expect(run(mainJs, cleanEnv({ OPS_CONFIG: config, OPS_AGENT: 'codex:qa' })).out).toBe(

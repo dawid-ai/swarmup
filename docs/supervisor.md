@@ -826,12 +826,14 @@ the API, its own port, and no API token or run token is valid on it.
   user config: `POST /api/settings` refuses runs. A paused swarmupd files findings and runs no
   action. An accepted delivery answers 202 and writes a `trigger` line to `opsd.log`.
 - **The log:** each delivery, accepted or refused, is a line of `hooks.log` in the state folder:
-  the time, root and trigger, the status code, the reason, the delivery id, and what it made.
+  the time, root and trigger, the status code, the reason, the delivery id, and what it made. A
+  duplicate of a delivery taken already is `ignored`: it answers 200 and does nothing again.
   Never the body, a signature or a secret. Each kind of refusal (404, 401, 413, 429) is logged
   one line at a time for the first 10 a minute; the rest go into one summary line, so a flood
   never pushes real deliveries out of the log.
 - **Check it:** `swarmup triggers list` says per trigger whether a delivery files a finding or
-  runs the action here. `swarmup trigger test <root>/<name> --payload FILE --sign` posts a signed
+  runs the action here, or that the listener refuses its deliveries until its secret is set and 16
+  or more characters long. `swarmup trigger test <root>/<name> --payload FILE --sign` posts a signed
   file to the local listener and prints the answer; without `--sign` it shows the refusal.
   `swarmup trigger fire <root>/<name> [--payload FILE]` does what a delivery does without the
   listener. `swarmup doctor` reports whether the listener is off, listening or failed to listen,
@@ -1572,7 +1574,9 @@ swarmupd:
 - **Propose an improvement** on an agent's failing scorer in the app files the improvement task
   now, with every kept failing score of the agent, whatever the trigger's settings. **Fold into
   role** on a promote candidate in the **Knowledge** view files the learn-note task for that agent
-  now, with every candidate for it, named before or not.
+  now, with every candidate for it, named before or not. When `agent` is not a configured agent
+  here, so no run would pick the task up, either one goes to the person who asked, with a line
+  that says so; they fold the change in with **Propose a change** or assign the task on.
 - The API: `GET /api/defs/variants` lists each variant with its diff against the base (`diffs`)
   and its benchmark (`benchmark`); `POST /api/defs/variants/<name>/promote` and `.../reject`
   (`{ root?, message }`) and `POST /api/improve` (`{ agent, kind? }`, where `kind: 'notes'` files the learn-note task)

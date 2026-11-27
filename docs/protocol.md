@@ -985,6 +985,7 @@ one) stands on its own:
 
 1. It names what it refers to: the task id (`AO-0014`, or `root/AO-0014` across roots), and for a
    comment or answer `AO-0014#<event id>` (from `swarmup show ID --ids`) or its date and author.
+   The inbox, the app and `swarmup show` print a message with the id of the task it is on.
 2. It says in one or two sentences what that is about.
 3. It states the decision or action needed from the reader, with options and a recommendation.
 
@@ -1048,7 +1049,8 @@ The app turns `AO-0014`, `root/AO-0014` and `AO-0014#<event id>` in any text int
 the task, scrolled to that event, drawn as chips with the task's status and title. People insert
 them with the `#` picker in the app's message boxes, which writes the same plain text, or
 `project:v2` for a project (`swarmup list --project v2`). `swarmup ask`, `swarmup assign` and `swarmup comment --to human:*` print a
-`note:` (and still write the message) when it names no task or is shorter than a sentence.
+`note:` (and still write the message) when it is shorter than a sentence. They do not ask for the
+id of the task the message is on: the reader sees the message with it.
 
 ## Questions to an agent
 

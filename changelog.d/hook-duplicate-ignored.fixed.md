@@ -1,0 +1,1 @@
+- A duplicate webhook delivery shows in `hooks.log` and the app's **Automation** view as `ignored: duplicate`, not as refused in warning colour: it answers 200 and does nothing again, as before.

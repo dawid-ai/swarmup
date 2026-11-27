@@ -93,6 +93,19 @@ describe('swarmup bench run --max-usd and prices', () => {
   });
 });
 
+describe('swarmup bench run runtimes', () => {
+  it('runs agents with the runtime command and args of the user config', async () => {
+    // The old `opsd:` section name still reads.
+    const { cli } = setup(
+      'opsd:\n  runtimes:\n    claude:\n      command: stand-in-claude\n      args: [--stand-in]\n',
+    );
+    const res = await cli('--agent', 'claude:engineer', '--dry-run');
+    expect(res.code).toBe(0);
+    expect(res.err).toContain('command: stand-in-claude --stand-in -p');
+    expect(res.err).not.toMatch(/command: claude /);
+  });
+});
+
 describe('swarmup bench history', () => {
   const history = async (state: string, ...argv: string[]) => {
     const out: string[] = [];

@@ -126,11 +126,17 @@ describe('trigger files', () => {
       'triggers/nightly.yaml:2:1: error: at: set one of every, at and cron; got every and at',
     ]);
     expect(lines('every: 1h\naction: workflow\nruns_on: [desk]\n')).toEqual([
-      'triggers/nightly.yaml:2:1: error: action: action workflow needs workflow',
+      'triggers/nightly.yaml:2:1: error: action: workflow needs a `workflow` key',
+    ]);
+    expect(lines('every: 1h\naction: repeat\nruns_on: [desk]\n')).toEqual([
+      'triggers/nightly.yaml:2:1: error: action: repeat needs a `repeat` key',
+    ]);
+    expect(lines('every: 1h\naction: run\n')).toEqual([
+      'triggers/nightly.yaml:2:1: error: action: run needs an `agent` key',
     ]);
     // One machine starts a workflow or repeat, or each consenting machine would.
     expect(lines('every: 1h\naction: repeat\nrepeat: weekly\n')).toEqual([
-      'triggers/nightly.yaml:2:1: error: action: action repeat needs runs_on: name the one machine that starts it, or each machine would',
+      'triggers/nightly.yaml:2:1: error: action: repeat needs runs_on: name the one machine that starts it, or each machine would',
     ]);
     expect(lines('cron: "0 0 30 2 *"\naction: run\nagent: claude:pm\n')).toEqual([
       "triggers/nightly.yaml:1:1: error: cron: '0 0 30 2 *' never fires: no such date comes",

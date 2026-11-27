@@ -5863,6 +5863,7 @@ export class Supervisor extends EventEmitter {
       config: this.config.bench,
       configPath: this.configPath,
       env: this.context.env,
+      runtimes: this.config.runtimes,
     };
   }
 
