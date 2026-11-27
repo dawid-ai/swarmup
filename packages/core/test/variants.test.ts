@@ -213,15 +213,31 @@ describe('loadDefinitions with a variant', () => {
     const problems = loadDefinitions(dir, { checkRefs: true }).problems.map(
       (p) => `${p.line}:${p.col} ${p.severity} ${p.path}: ${p.message}`,
     );
-    expect(problems).toHaveLength(3);
-    expect(problems[0]).toMatch(
-      /^3:10 error variants\.gone\.from_ref: git cannot read no-such-ref/,
-    );
-    expect(problems.slice(1)).toEqual([
+    expect(problems).toEqual([
+      // A plain line, not git's command line.
+      '3:10 error variants.gone.from_ref: ref no-such-ref names no commit in this repo',
       '4:10 error variants.both.from_ref: variants/both/ is a folder variant too; a name is a folder or a from_ref variant, not both',
       '5:3 warning variants.loose: no variants/loose/ in this store and no from_ref',
     ]);
-    expect(() => loadDefinitions(dir, { variant: 'gone' })).toThrow(/git cannot read no-such-ref/);
+    expect(() => loadDefinitions(dir, { variant: 'gone' })).toThrow(
+      'ref no-such-ref names no commit in this repo',
+    );
+  });
+
+  it("lists a problem of swarm.yaml's variants entry under that variant only", () => {
+    const dir = store();
+    put(dir, 'swarm.yaml', 'swarmup_defs: 1\nvariants:\n  qa-screenshots: {from_ref: HEAD}\n');
+    put(dir, 'variants/qa-screenshots/agents/claude-engineer.md', '---\n---\n\nScreens.\n');
+    put(dir, 'variants/engineer-tests-first/agents/claude-engineer.md', '---\n---\n\nTests.\n');
+    clearDefinitionsCache();
+    const listed = Object.fromEntries(listVariants(dir).map((v) => [v.name, v]));
+    expect(listed['engineer-tests-first']).toMatchObject({ ok: true, problems: [] });
+    expect(listed['qa-screenshots']!.ok).toBe(false);
+    expect(listed['qa-screenshots']!.problems).toEqual([
+      expect.stringContaining(
+        'variants.qa-screenshots.from_ref: variants/qa-screenshots/ is a folder variant too',
+      ),
+    ]);
   });
 
   it('reports a schema error in the overlay against the overlay file', () => {

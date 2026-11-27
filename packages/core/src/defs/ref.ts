@@ -65,6 +65,18 @@ export function gitWhy(err: unknown): string {
   return text.trim().split('\n')[0] ?? 'git failed';
 }
 
+/**
+ * Why git could not read the definitions at `ref` in `dir`. `rev-parse --verify --quiet` exits 1
+ * and prints nothing for a ref that names no commit: that gets a plain line, not git's command.
+ */
+export function defsRefWhy(dir: string, ref: string, err: unknown): string {
+  const e = err as { stderr?: string | Buffer; status?: unknown; code?: unknown };
+  const exit = typeof e.status === 'number' ? e.status : e.code;
+  const stderr = e.stderr ? String(e.stderr).trim() : '';
+  if (exit === 1 && !stderr) return `ref ${ref} names no commit in this repo`;
+  return `git cannot read ${ref} in ${dir}: ${gitWhy(err)}`;
+}
+
 function gitIn(dir: string, args: string[]): string {
   return execFileSync('git', args, {
     cwd: dir,
@@ -88,9 +100,9 @@ export function readDefsAtRef(dir: string, ref: string): DefsRefSnapshot {
     commit = gitIn(dir, defsRefGit.commit(ref)).trim();
     names = gitIn(dir, defsRefGit.list(ref)).split('\n').filter(Boolean);
   } catch (err) {
-    throw new OpsError(`git cannot read ${ref} in ${dir}: ${gitWhy(err)}`, 2);
+    throw new OpsError(defsRefWhy(dir, ref, err), 2);
   }
-  if (!commit) throw new OpsError(`git cannot read ${ref} in ${dir}: no such commit`, 2);
+  if (!commit) throw new OpsError(`ref ${ref} names no commit in this repo`, 2);
   return {
     ref,
     commit,

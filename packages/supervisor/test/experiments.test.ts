@@ -261,7 +261,7 @@ describe('definitions at a git ref', () => {
     expect(sup.state?.definitions(hash)?.commit).toBe(commit);
     await expect(
       sup.launchFresh({ agent: 'claude:engineer', defsRef: 'no-such-ref' }),
-    ).rejects.toThrow(/git cannot read no-such-ref/);
+    ).rejects.toThrow('ref no-such-ref names no commit in this repo');
     await expect(
       sup.launchFresh({ agent: 'claude:engineer', defsRef: 'HEAD', variant: 'tests-first' }),
     ).rejects.toThrow(/--variant or --defs-ref, not both/);

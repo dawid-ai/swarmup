@@ -260,7 +260,7 @@ describe('swarmup bench run --defs-ref', () => {
     expect(readFileSync(join(store, 'agents', 'claude-engineer.md'), 'utf8')).toContain('sonnet');
     const bad = await cli('human:dawid', ...args, '--defs-ref', 'no-such-ref', '--root', store);
     expect(bad.code).toBe(2);
-    expect(bad.err.join('\n')).toContain('git cannot read no-such-ref');
+    expect(bad.err.join('\n')).toContain('ref no-such-ref names no commit in this repo');
     const both = await cli(
       'human:dawid',
       ...args,
@@ -313,6 +313,8 @@ describe('swarmup bench run --defs-ref', () => {
     put(store, 'swarm.yaml', 'swarmup_defs: 1\nvariants:\n  as-v1: {from_ref: no-such-ref}\n');
     const bad = await cli('human:dawid', 'validate');
     expect(bad.code).toBe(1);
-    expect(bad.out.join('\n')).toContain('variants.as-v1.from_ref: git cannot read no-such-ref');
+    expect(bad.out.join('\n')).toContain(
+      'variants.as-v1.from_ref: ref no-such-ref names no commit in this repo',
+    );
   });
 });
