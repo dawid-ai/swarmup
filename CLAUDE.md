@@ -18,6 +18,7 @@ pnpm vitest run --changed main   # the tests your branch's changes reach
 pnpm test                        # the full suite: git-heavy, tens of minutes on Windows
 pnpm run desktop                 # build the app and start Electron
 pnpm run smoke:desktop           # render every desktop view offscreen against a scratch root
+pnpm run qa:desktop setup        # then launch, check, stop: drive the app with real input
 pnpm swarmup <command>           # the CLI from the last build
 ```
 

@@ -23,6 +23,7 @@
     "build:desktop": "tsc -b && pnpm --filter @swarmup/desktop run build:ui",
     "desktop": "pnpm run build:desktop && pnpm --filter @swarmup/desktop run start",
     "smoke:desktop": "node scripts/desktop-smoke.mjs",
+    "qa:desktop": "node scripts/desktop-qa.mjs",
     "check:record": "node scripts/record-check.mjs",
     "check:gif": "node scripts/gif-check.mjs",
     "dist": "pnpm run build:desktop && pnpm --filter @swarmup/desktop run dist"

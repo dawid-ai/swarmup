@@ -43,6 +43,8 @@ CI, builds and smoke-tests the installer, and uploads `SwarmUp-Setup.exe`, its b
    node scripts/check-leaks.mjs --deny <your deny file>
    pnpm run dist
    node scripts/desktop-smoke.mjs --packaged
+   pnpm run qa:desktop setup && pnpm run qa:desktop launch && pnpm run qa:desktop check
+   pnpm run qa:desktop stop
    ```
 
    The repo uses pnpm, so `pnpm install --frozen-lockfile` is the clean install (the `npm ci`
