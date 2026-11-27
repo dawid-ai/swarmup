@@ -12,14 +12,16 @@ import type { AutomationRoot, AutomationView } from '../ui/src/types';
 import { Automation, rootStatus } from '../ui/src/views/Automation';
 
 const calls = vi.hoisted(() => [] as Array<{ method: string; path: string; body: unknown }>);
-const state = vi.hoisted(() => ({ view: undefined as unknown }));
+const state = vi.hoisted(() => ({ view: undefined as unknown, reloads: 0 }));
 
 vi.mock(import('../ui/src/api'), async (original) => ({
   ...(await original()),
   useData: <T>(path: string | null) => ({
     data: (path === '/api/automation' ? state.view : undefined) as T,
     error: null,
-    reload: () => {},
+    reload: () => {
+      state.reloads++;
+    },
     set: () => {},
   }),
   api: async <T>(method: string, path: string, body?: unknown): Promise<T> => {
@@ -147,6 +149,7 @@ beforeEach(() => {
   calls.length = 0;
   service.mockClear();
   state.view = structuredClone(VIEW);
+  state.reloads = 0;
   (window as unknown as { swarmup: unknown }).swarmup = { service };
   box = document.createElement('div');
   document.body.append(box);
@@ -190,6 +193,28 @@ async function click(b: Element): Promise<void> {
 }
 
 describe('Automation view', () => {
+  it('reads the view again while open, and when the window gets focus back', () => {
+    // `swarmup triggers off` and trust changes edit the user config, which sends no store event.
+    vi.useFakeTimers();
+    try {
+      render();
+      expect(state.reloads).toBe(0);
+      act(() => vi.advanceTimersByTime(5000));
+      expect(state.reloads).toBe(1);
+      act(() => {
+        window.dispatchEvent(new Event('focus'));
+      });
+      expect(state.reloads).toBe(2);
+      act(() => root!.unmount());
+      root = undefined;
+      act(() => vi.advanceTimersByTime(20_000));
+      window.dispatchEvent(new Event('focus'));
+      expect(state.reloads).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows each trigger, its state here and the merge checks', () => {
     render();
     expect(box.querySelector('[data-testid="root-status"]')!.textContent).toBe(
