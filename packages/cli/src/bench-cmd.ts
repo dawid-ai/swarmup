@@ -75,13 +75,19 @@ function benchJudge(ctx: BenchCtx): BenchJudge {
   const config = checkJudge(section.judge);
   const model = str(ctx.opts['judge-model']);
   if (model) config.model = checkModel(model, '--judge-model');
-  const runtimes = section.runtimes;
-  return {
-    config,
-    ...(runtimes && typeof runtimes === 'object' && !Array.isArray(runtimes)
-      ? { runtimes: runtimes as Record<string, RuntimeConfig> }
-      : {}),
-  };
+  const runtimes = runtimesOf(ctx);
+  return { config, ...(runtimes ? { runtimes } : {}) };
+}
+
+/**
+ * `swarmupd.runtimes` from the user config (or the old `opsd` section): the command, args and
+ * `unset_env` of each provider, so bench attempts and the judge run as swarmupd's runs do.
+ */
+function runtimesOf(ctx: BenchCtx): Record<string, RuntimeConfig> | undefined {
+  const runtimes = (daemonSection(readUserConfig(ctx.io.env)) ?? {}).runtimes;
+  return runtimes && typeof runtimes === 'object' && !Array.isArray(runtimes)
+    ? (runtimes as Record<string, RuntimeConfig>)
+    : undefined;
 }
 
 /**
@@ -223,6 +229,7 @@ async function runBenchCmd(ctx: BenchCtx): Promise<number> {
   const role = benchRole(ctx);
   const model = str(ctx.opts.model) ?? role?.model;
   const effort = str(ctx.opts.effort) ?? role?.effort;
+  const runtimes = runtimesOf(ctx);
   const summary = await runBench({
     set,
     repo: resolve(ctx.io.cwd, repo),
@@ -241,6 +248,7 @@ async function runBenchCmd(ctx: BenchCtx): Promise<number> {
     dryRun: Boolean(ctx.opts['dry-run']),
     keep: Boolean(ctx.opts.keep),
     ...(ctx.opts.judge ? { judge: benchJudge(ctx) } : {}),
+    ...(runtimes ? { runtimes } : {}),
     env: ctx.io.env,
     log: (line) => ctx.io.err(line),
   });

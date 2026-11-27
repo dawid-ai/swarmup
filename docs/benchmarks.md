@@ -112,8 +112,11 @@ The agent runs non-interactively with the prompt on stdin:
 - **Codex:** `codex exec --json --sandbox danger-full-access --skip-git-repo-check -C <worktree> -`,
   as swarmupd starts a run in a task worktree.
 
-The runner ignores the machine's `swarmupd.runtimes` settings, so two machines run the same
-command line. When the budget runs out, it stops the agent and every process under it, and
+The runner takes the machine's `swarmupd.runtimes` settings, as swarmupd's runs do: the provider's
+`command`, its `args` before the generated ones, `unset_env`, and its `model` and `effort` unless
+`--model` or `--effort` (or the role file) names one. A machine that runs a wrapper or a stand-in
+for `claude` runs it for bench attempts too, and the dry run's `command:` line shows it. When the
+budget runs out, it stops the agent and every process under it, and
 records the attempt as timed out. Attempts run one at a time.
 
 ### Cost of Codex runs
