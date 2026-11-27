@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Nav } from '../ui/src/App';
-import { Toaster, toast } from '../ui/src/components';
+import { Toaster, improveFiled, toast } from '../ui/src/components';
 import type { Task, TaskDetail } from '../ui/src/types';
 import { TaskPanel } from '../ui/src/views/TaskPanel';
 
@@ -152,5 +152,16 @@ describe('toasts', () => {
     expect(shown).toHaveLength(2);
     expect(shown[0]!.className).toContain('pointer-events-none');
     expect(shown[1]!.className).toContain('pointer-events-auto');
+  });
+});
+
+describe('the improvement toast', () => {
+  it('names who works the task', () => {
+    expect(improveFiled({ id: 'QA-0009', owner: 'claude:improver' })).toBe(
+      'Filed QA-0009 for the improver',
+    );
+    expect(improveFiled({ id: 'QA-0009', owner: 'human:tester' })).toBe(
+      'Filed QA-0009 for you: no improver is configured here',
+    );
   });
 });

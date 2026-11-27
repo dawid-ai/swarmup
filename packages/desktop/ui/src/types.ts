@@ -2117,7 +2117,7 @@ export interface HookLogLine {
   via: 'listener' | 'fire';
   root?: string;
   trigger?: string;
-  status: 'accepted' | 'refused';
+  status: 'accepted' | 'refused' | 'ignored';
   code: number;
   reason?: string;
   delivery?: string;

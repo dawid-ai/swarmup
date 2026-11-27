@@ -31,6 +31,7 @@ import {
   Modal,
   ModelInput,
   Section,
+  improveFiled,
   toast,
   Toggle,
   useAction,
@@ -902,9 +903,11 @@ function AgentCard(props: {
         bucket={props.bucket}
         nav={nav}
         onPropose={() =>
-          void api<{ id: string }>('POST', '/api/improve', { agent: props.id }).then(
+          void api<{ id: string; owner?: string | null }>('POST', '/api/improve', {
+            agent: props.id,
+          }).then(
             (t) => {
-              toast(`Filed ${t.id} for the improver`);
+              toast(improveFiled(t));
               refreshSoon();
             },
             (err: unknown) => toast((err as Error).message, { tone: 'bad' }),

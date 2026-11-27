@@ -2,7 +2,18 @@ import { Archive, BookOpen, Hash, Link2, Search, Sparkles } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Nav } from '../App';
 import { api, q, refreshSoon, useData } from '../api';
-import { Button, Empty, ErrorLine, Input, Section, Who, cx, toast, useAction } from '../components';
+import {
+  Button,
+  Empty,
+  ErrorLine,
+  Input,
+  Section,
+  Who,
+  cx,
+  improveFiled,
+  toast,
+  useAction,
+} from '../components';
 import { ago, noteTaskRef } from '../lib/format';
 import { hashColor } from '../lib/identity';
 import { renderMarkdown } from '../lib/markdown';
@@ -205,9 +216,10 @@ function NoteActions(props: {
   const fold = (agent: string): void =>
     act.run(
       () =>
-        api<{ id: string }>('POST', '/api/improve', { agent, kind: 'notes' }).then((t) =>
-          toast(`Filed ${t.id} for the improver`),
-        ),
+        api<{ id: string; owner?: string | null }>('POST', '/api/improve', {
+          agent,
+          kind: 'notes',
+        }).then((t) => toast(improveFiled(t))),
       refreshSoon,
     );
   const archive = (): void => {

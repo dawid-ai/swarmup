@@ -1,0 +1,1 @@
+- After **Fold into role** or **Propose an improvement**, the toast says when the task went to you because no improver is configured.
