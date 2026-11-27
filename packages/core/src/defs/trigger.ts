@@ -271,14 +271,17 @@ export function checkTriggerText(
   }
   const action = v.action as TriggerAction;
   const needs = { run: 'agent', workflow: 'workflow', repeat: 'repeat' }[action];
-  if (typeof v[needs] !== 'string') at('action', 'error', `action ${action} needs ${needs}`);
+  // Reported at `action`, which the line prints first: "action: repeat needs a `repeat` key".
+  if (typeof v[needs] !== 'string') {
+    at('action', 'error', `${action} needs ${needs === 'agent' ? 'an' : 'a'} \`${needs}\` key`);
+  }
   // Each consenting machine fires a trigger without runs_on, so one fire time would start one
   // workflow or repeat task per machine.
   if (action !== 'run' && !(Array.isArray(v.runs_on) && v.runs_on.length > 0)) {
     at(
       'action',
       'error',
-      `action ${action} needs runs_on: name the one machine that starts it, or each machine would`,
+      `${action} needs runs_on: name the one machine that starts it, or each machine would`,
     );
   }
   for (const [other, keys] of Object.entries(ACTION_KEYS)) {
