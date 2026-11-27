@@ -2521,7 +2521,10 @@ export class Workspace {
       if (on) return [{ type: 'assign', to, body: message, ...(on.length > 0 ? { on } : {}) }];
       return [{ type: 'assign', to, body: message, ...(keepWait && { keep_wait: true }) }];
     });
-    return this.noteInactive(isHuman(to) ? withNotes(res, messageNotes(message)) : res, to);
+    return this.noteInactive(
+      isHuman(to) ? withNotes(res, messageNotes(message, { onTask: true })) : res,
+      to,
+    );
   }
 
   /**
@@ -2962,7 +2965,7 @@ export class Workspace {
     const target = res.events.find((e) => e.type === 'ask')?.to;
     const out = routed ? withNotes(res, [routed]) : res;
     return !target || isHuman(target) || isPm(target)
-      ? withNotes(out, messageNotes(question))
+      ? withNotes(out, messageNotes(question, { onTask: true }))
       : out;
   }
 
@@ -3166,7 +3169,7 @@ export class Workspace {
       },
       { helperOk: true, mark },
     );
-    return to && isHuman(to) ? withNotes(res, messageNotes(message)) : res;
+    return to && isHuman(to) ? withNotes(res, messageNotes(message, { onTask: true })) : res;
   }
 
   setPriority(ref: string, priority: Priority, message = ''): ActResult {

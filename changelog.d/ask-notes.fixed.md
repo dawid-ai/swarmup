@@ -1,0 +1,2 @@
+- `swarmup ask`, `assign` and `comment --to human:*` no longer print "note: the message names no task" for a message on a task: the reader sees it with that task's id.
+- `swarmup ask --help` says what each `--reason` means: `direction`, `access`, `irreversible` and `external`.

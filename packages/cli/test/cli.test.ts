@@ -170,7 +170,7 @@ describe('swarmup', () => {
     }
   });
 
-  it('warns, without refusing, when a message to a person names no task or is a fragment', () => {
+  it('warns, without refusing, when a message to a person is a fragment', () => {
     const d = repo();
     swarmup(d, 'human:dawid', 'init', '--name', 'demo', '--human', 'human:dawid');
     swarmup(d, 'human:dawid', 'new', 'Pick a database', '--to', 'claude:engineer');
@@ -179,8 +179,9 @@ describe('swarmup', () => {
 
     const vague = swarmup(d, 'claude:engineer', 'comment', '1', 'see above', '--to', 'human:dawid');
     expect(vague.code).toBe(0);
-    expect(vague.err).toMatch(/note: the message names no task/);
     expect(vague.err).toMatch(/note: the message is shorter than a sentence/);
+    // The message is on T-0001, and the reader sees it with that id.
+    expect(vague.err).not.toMatch(/names no task/);
 
     // Messages to agents are not checked.
     expect(swarmup(d, 'claude:engineer', 'comment', '1', 'ok', '--to', 'codex:qa').err).toBe('');
@@ -199,8 +200,28 @@ describe('swarmup', () => {
 
     swarmup(d, 'human:dawid', 'answer', '1', 'SQLite, as you recommend for T-0001.');
     expect(swarmup(d, 'human:dawid', 'assign', '2', 'human:dawid', 'mine').err).toMatch(
-      /names no task/,
+      /shorter than a sentence/,
     );
+    // An ask on a task that does not repeat its id gets no note.
+    const onTask = swarmup(
+      d,
+      'claude:engineer',
+      'ask',
+      '1',
+      'Should the cache expire after one hour or one day?',
+      '--recommend',
+      'one day',
+      '--reason',
+      'direction',
+      '--human',
+    );
+    expect(onTask.code).toBe(0);
+    expect(onTask.err).toBe('');
+    // `swarmup ask --help` says what each reason means.
+    const help = swarmup(d, 'human:dawid', 'ask', '--help').out;
+    for (const reason of ['direction', 'access', 'irreversible', 'external']) {
+      expect(help).toMatch(new RegExp(`${reason} \\(`));
+    }
 
     const shown = swarmup(d, 'human:dawid', 'show', '1', '--ids').out;
     const [first] = JSON.parse(swarmup(d, 'human:dawid', 'show', '1', '--json').out)

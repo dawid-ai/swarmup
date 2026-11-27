@@ -2809,7 +2809,7 @@ const COMMANDS: Record<string, Command> = {
     usage:
       'ask ID QUESTION [--to ID | --human] [--recommend TEXT] [--reason direction|access|irreversible|external]',
     summary:
-      'block on a question to the PM (--human: to the human; --to: someone else); --recommend names the option you would pick; --reason says why only a person can answer',
+      'block on a question to the PM (--human: to the human; --to: someone else); --recommend names the option you would pick; --reason says why only a person can answer: direction (a change of goal, scope or priority), access (an account, credential, permission or payment only the person has), irreversible (deleting data, publishing, releasing or another step that cannot be undone) or external (an answer only the person can get from someone outside)',
     options: {
       to: { type: 'string' },
       human: { type: 'boolean' },

@@ -131,10 +131,12 @@ const MIN_WORDS = 5;
 /**
  * Soft checks for a message to a person (AO-0057): the reader must see what it is about and what
  * they need to do without remembering or searching. Returns notes to print; never refuses.
+ * `onTask`: the message is an event of a task, and the inbox, the app and `show` print it with
+ * that task's id, so it need not name a task itself.
  */
-export function messageNotes(message: string): string[] {
+export function messageNotes(message: string, opts: { onTask?: boolean } = {}): string[] {
   const notes: string[] = [];
-  if (!hasTaskRef(message)) {
+  if (!opts.onTask && !hasTaskRef(message)) {
     notes.push(
       'the message names no task: write the task id (AO-0014), and AO-0014#<event id> or the date and author for a comment, so the reader can open it',
     );
