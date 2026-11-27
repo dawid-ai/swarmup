@@ -29,6 +29,15 @@ installer, smoke-tests the packaged app, and publishes `SwarmUp-Setup.exe`, its 
    node scripts/desktop-smoke.mjs --packaged   # the packaged app renders every view
    ```
 
+   Then drive the main flows with real mouse and keyboard input on a scratch project. It opens a
+   window, so leave it alone while it runs:
+
+   ```sh
+   pnpm run qa:desktop setup && pnpm run qa:desktop launch
+   pnpm run qa:desktop check                    # exits 1 and leaves a screenshot per failed check
+   pnpm run qa:desktop stop
+   ```
+
 5. Commit, tag and push:
 
    ```sh
