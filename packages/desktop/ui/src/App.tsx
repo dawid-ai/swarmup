@@ -256,6 +256,8 @@ function sidebarProjects(
 interface Status {
   connected: boolean;
   error?: string;
+  /** The swarmupd the event stream connected to. */
+  pid?: number;
 }
 
 export interface Nav {
@@ -393,11 +395,14 @@ export function App() {
   const projectList = useRef<ListedProject[]>([]);
   const pendingG = useRef(false);
 
+  /** The pid of the swarmupd the info names: a connection to another one reads the info again. */
+  const infoPid = useRef<number | undefined>(undefined);
   const loadInfo = useCallback(() => {
     bridge()
       .info()
       .then(
         (i) => {
+          infoPid.current = i.pid;
           setInfo(i);
           setInfoError(null);
           refreshSoon();
@@ -429,8 +434,16 @@ export function App() {
         if (['tasks', 'changed', 'run', 'sync', 'signin', 'merge'].includes(ev)) refreshSoon();
       }),
       b.onStatus((m) => {
-        setStatus(m as Status);
-        if ((m as Status).connected) refreshSoon();
+        const s = m as Status;
+        setStatus(s);
+        if (!s.connected) return;
+        refreshSoon();
+        // swarmupd restarted (Restart swarmupd, an update, a crash): the footer's pid, version
+        // and build are the old process's until the info is read again.
+        if (infoPid.current !== undefined && s.pid !== undefined && s.pid !== infoPid.current) {
+          infoPid.current = s.pid;
+          loadInfo();
+        }
       }),
       b.onNavigate((m) => {
         const nav = m as { view: string; id?: string };
