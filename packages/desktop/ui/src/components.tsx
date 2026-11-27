@@ -520,6 +520,16 @@ export function toast(text: string, opts: Omit<ToastMsg, 'id' | 'text'> = {}): v
   for (const fn of toastListeners) fn(t);
 }
 
+/**
+ * The toast for an improvement task the app filed: the improver works it, or the person when no
+ * improver is configured here, and the toast says which.
+ */
+export function improveFiled(t: { id: string; owner?: string | null }): string {
+  return t.owner?.startsWith('human:')
+    ? `Filed ${t.id} for you: no improver is configured here`
+    : `Filed ${t.id} for the improver`;
+}
+
 export function Toaster() {
   const [list, setList] = useState<ToastMsg[]>([]);
   useEffect(() => {
