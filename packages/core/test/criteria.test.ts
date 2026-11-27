@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import {
+  criteriaCheckMessage,
   criteriaOf,
   criterionWhat,
   defaultRunCommand,
@@ -319,6 +320,16 @@ describe('verdicts with criteria', () => {
     ).toEqual({ c1: { result: 'pass' }, c2: { result: 'fail', note: 'x', score: 0.4 } });
     expect(() => parseCriteriaResults({ c1: 'maybe' })).toThrow(/pass, fail or na/);
     expect(() => parseCriteriaResults(['c1'])).toThrow(/mapping/);
+  });
+});
+
+describe('criteriaCheckMessage', () => {
+  it('counts one criterion or more and names the failed ones', () => {
+    expect(criteriaCheckMessage(1, [])).toBe('Checked 1 criterion: all passed.');
+    expect(criteriaCheckMessage(3, ['a', 'b'])).toBe('Checked 3 criteria: failed: a, b.');
+    expect(criteriaCheckMessage(1, ['live'], 'post-publish')).toBe(
+      'Checked 1 post-publish criterion: failed: live.',
+    );
   });
 });
 

@@ -1620,6 +1620,17 @@ function head(text: string): string {
 }
 
 /**
+ * The text of a `criteria-check` event: how many criteria ran and which failed. It names no
+ * folder, since task events sync to other machines through git. `kind` qualifies the count, such
+ * as `post-publish`.
+ */
+export function criteriaCheckMessage(count: number, failed: readonly string[], kind = ''): string {
+  const what = `${kind ? `${kind} ` : ''}${count === 1 ? 'criterion' : 'criteria'}`;
+  const summary = failed.length > 0 ? `failed: ${failed.join(', ')}` : 'all passed';
+  return `Checked ${count} ${what}: ${summary}.`;
+}
+
+/**
  * Runs the `command` and `check` criteria of `criteria` in order, and the `map` ones when
  * `deps.mapCheck` is given (else they are `na`). Other kinds are judged by a reviewer and are
  * left out of the result.

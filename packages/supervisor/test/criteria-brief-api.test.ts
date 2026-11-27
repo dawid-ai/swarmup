@@ -163,7 +163,7 @@ describe('goal briefs through the task panel routes', () => {
 
 describe('Run checks', () => {
   it('runs the command and check criteria in the background and records the results', async () => {
-    const { call, dir } = await setup();
+    const { sup, call, dir } = await setup();
     writeFileSync(join(dir, 'post.md'), 'one two three\n');
     await call('POST', '/api/tasks', {
       title: 'Write the post',
@@ -194,6 +194,12 @@ describe('Run checks', () => {
       node: { result: 'pass' },
     });
     expect(job.event).toEqual(expect.any(String));
+    // Task events sync to other machines: no local path in them.
+    const check = sup
+      .ws('human:dawid')
+      .showEvents('site/SITE-0001')
+      .events.find((e) => e.type === 'criteria-check')!;
+    expect(check.body.trim()).toBe('Checked 3 criteria: failed: words.');
     const detail = await call('GET', T1);
     expect(detail.data.criteriaResults).toMatchObject({
       file: { result: 'pass', type: 'criteria-check', actor: 'human:dawid' },

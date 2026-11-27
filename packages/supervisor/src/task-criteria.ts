@@ -2,7 +2,14 @@
 // children, and `swarmup criteria check` run by swarmupd in the background, so the app can show
 // each criterion's result as it lands.
 import type { Brief, CommandOutcome, CriteriaResults, Criterion, OpsEvent } from '@swarmup/core';
-import { foldBrief, MILESTONE_TYPE, redactSecrets, runCriteria, RUN_KINDS } from '@swarmup/core';
+import {
+  criteriaCheckMessage,
+  foldBrief,
+  MILESTONE_TYPE,
+  redactSecrets,
+  runCriteria,
+  RUN_KINDS,
+} from '@swarmup/core';
 
 /** One child of a parent task, as the panel lists it. */
 export interface BriefChild {
@@ -141,12 +148,11 @@ export class CriteriaChecks {
       }
       job.current = undefined;
       const failed = job.ids.filter((id) => job.results[id]?.result === 'fail');
-      const summary = failed.length > 0 ? `failed: ${failed.join(', ')}` : 'all passed';
       job.event = this.deps.record(
         job.task,
         job.by,
         job.results,
-        `Checked ${job.ids.length} criteria in ${job.cwd}: ${summary}.`,
+        criteriaCheckMessage(job.ids.length, failed),
       );
     } catch (err) {
       job.error = err instanceof Error ? err.message : String(err);

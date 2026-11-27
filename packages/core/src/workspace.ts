@@ -129,6 +129,7 @@ import {
   checkResultIds,
   criteriaHint,
   criterionWhat,
+  criteriaCheckMessage,
   currentDoneWhen,
   hasCheckable,
   JUDGED_KINDS,
@@ -2891,11 +2892,10 @@ export class Workspace {
     const ids = Object.keys(results);
     if (ids.length > 0) {
       const failed = ids.filter((id) => results[id]!.result === 'fail');
-      const summary = failed.length > 0 ? `failed: ${failed.join(', ')}` : 'all passed';
       this.recordCriteriaCheck(
         ref,
         results,
-        `Checked ${ids.length} post-publish criteria: ${summary}.`,
+        criteriaCheckMessage(ids.length, failed, 'post-publish'),
       );
     }
     return results;

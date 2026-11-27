@@ -139,7 +139,9 @@ describe('swarmup criteria', () => {
     expect(again.code).toBe(0);
     const shown = (await swarmup(d, 'human:dawid', ['show', '1'])).out;
     expect(shown).toContain('  links  check    pass    links-resolve path=post.md');
-    expect(shown).toMatch(/criteria-check: Checked 2 criteria in .*: all passed\./);
+    // Task events sync to other machines: no local path in them.
+    expect(shown).toContain('criteria-check: Checked 2 criteria: all passed.');
+    expect(shown).not.toContain(d);
     const dry = await swarmup(d, 'human:dawid', [
       'criteria',
       'check',

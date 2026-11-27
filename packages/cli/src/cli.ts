@@ -51,6 +51,7 @@ import {
   surveyRepo,
   formatMinutes,
   checkRoot,
+  criteriaCheckMessage,
   criterionWhat,
   doneWhenArg,
   parseCriteriaResults,
@@ -2079,8 +2080,7 @@ async function criteriaCheck(ctx: Ctx, ref: string): Promise<number> {
   }
   if (ids.length > 0 && !ctx.opts['no-record']) {
     const failed = ids.filter((id) => results[id]!.result === 'fail');
-    const summary = failed.length > 0 ? `failed: ${failed.join(', ')}` : 'all passed';
-    ws.recordCriteriaCheck(ref, results, `Checked ${ids.length} criteria in ${cwd}: ${summary}.`);
+    ws.recordCriteriaCheck(ref, results, criteriaCheckMessage(ids.length, failed));
   }
   return ids.some((id) => results[id]!.result === 'fail') ? 1 : 0;
 }
