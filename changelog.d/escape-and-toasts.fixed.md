@@ -1,0 +1,2 @@
+- **Escape** closes the task panel, as it closes a dialog. It leaves the panel open while you type in a field or a dialog is open on top.
+- A confirmation toast no longer blocks clicks on what is under it, such as a dialog's **Save** or **Cancel**.
