@@ -319,7 +319,11 @@ export function TaskPanel({
           )}
         </header>
 
-        <div ref={scroller} className="relative min-h-0 flex-1 overflow-auto px-6 py-5">
+        <div
+          ref={scroller}
+          data-panel-scroll
+          className="relative min-h-0 flex-1 overflow-auto px-6 py-5"
+        >
           <ErrorLine error={error ?? moveError ?? act.error} />
           {t && (
             <div className="panel grid grid-cols-[120px_1fr] items-center gap-x-3 gap-y-2.5 p-4 text-sm">
@@ -877,6 +881,12 @@ function useFollow(box: React.RefObject<HTMLDivElement | null>, count: number) {
   return { unseen, toEnd };
 }
 
+/** How long a referenced event is kept in view while the panel loads, and how often it is checked. */
+const HOLD_MS = 2500;
+const HOLD_POLL_MS = 100;
+/** What you do in the panel that ends that hold: the position is yours from then on. */
+const YOUR_SCROLL = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
 function Thread({
   events,
   focus,
@@ -892,18 +902,57 @@ function Thread({
   // panel closes (or after a test environment is torn down).
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const jumpFrame = useRef<number | undefined>(undefined);
+  /** Stops following a referenced event (see `jumpAndHold`). */
+  const release = useRef<(() => void) | undefined>(undefined);
   useEffect(
     () => () => {
       clearTimeout(flashTimer.current);
       if (jumpFrame.current !== undefined) cancelAnimationFrame(jumpFrame.current);
+      release.current?.();
     },
     [],
   );
-  const jump = (id: string): void => {
-    document.getElementById(`ev-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const flashOn = (id: string): void => {
     setFlash(id);
     clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600);
+  };
+  const jump = (id: string): void => {
+    document.getElementById(`ev-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    flashOn(id);
+  };
+  /**
+   * Jumps to a referenced event and keeps it in view while the panel settles: the description,
+   * criteria, artifacts and scores above the thread load after the events and push the event
+   * down. For a short time, each move of the event within the panel's content scrolls to it again
+   * and restarts the flash, until you scroll or click in the panel yourself.
+   */
+  const jumpAndHold = (id: string): void => {
+    release.current?.();
+    jump(id);
+    const el = document.getElementById(`ev-${id}`);
+    const box = el?.closest<HTMLElement>('[data-panel-scroll]');
+    if (!el || !box) return;
+    // The event's place in the panel's content, the same however far the panel is scrolled.
+    const place = (): number =>
+      el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    let last = place();
+    const until = Date.now() + HOLD_MS;
+    const timer = setInterval(() => {
+      if (!el.isConnected || Date.now() > until) return stop();
+      const now = place();
+      if (Math.abs(now - last) < 2) return;
+      last = now;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      flashOn(id);
+    }, HOLD_POLL_MS);
+    const stop = (): void => {
+      clearInterval(timer);
+      for (const type of YOUR_SCROLL) box.removeEventListener(type, stop);
+      if (release.current === stop) release.current = undefined;
+    };
+    for (const type of YOUR_SCROLL) box.addEventListener(type, stop, { passive: true });
+    release.current = stop;
   };
   // Jump to the referenced event once it has loaded, once per reference opened.
   const jumped = useRef<number | null>(null);
@@ -913,7 +962,7 @@ function Thread({
     jumped.current = focus.n;
     jumpFrame.current = requestAnimationFrame(() => {
       jumpFrame.current = undefined;
-      jump(target.id);
+      jumpAndHold(target.id);
     });
   }, [focus, target]);
   const byId = new Map(events.map((e) => [e.id, e]));
