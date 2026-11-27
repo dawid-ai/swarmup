@@ -363,9 +363,14 @@ export function benchCommand(
   if (runtime !== 'claude' && runtime !== 'codex') {
     throw new OpsError(`bench runs claude and codex agents, not '${agentId}'`, 2);
   }
+  // From the machine, only how to start the CLI (a wrapper or a stand-in): its model and effort
+  // stay out, so two machines bench the same model unless --model, --effort or the role names one.
+  const machine = opts.runtimes?.[runtime];
   const rc: RuntimeConfig = {
     ...DEFAULT_RUNTIMES[runtime]!,
-    ...(opts.runtimes?.[runtime] ?? {}),
+    ...(machine?.command ? { command: machine.command } : {}),
+    ...(machine?.args ? { args: machine.args } : {}),
+    ...(machine?.unset_env ? { unset_env: machine.unset_env } : {}),
     ...(opts.model ? { model: opts.model } : {}),
     ...(opts.effort ? { effort: opts.effort } : {}),
   };

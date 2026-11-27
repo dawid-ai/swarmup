@@ -169,6 +169,23 @@ describe('benchCommand', () => {
     ]);
   });
 
+  it('starts the machine’s command, but never takes its model or effort', () => {
+    const runtimes = {
+      claude: { command: 'stand-in', args: ['--x'], model: 'haiku', effort: 'low' },
+    };
+    const c = benchCommand('claude:engineer', '/wt', { runtimes, resolve: false });
+    expect(c.file).toBe('stand-in');
+    expect(c.args[0]).toBe('--x');
+    expect(c.args).not.toContain('haiku');
+    expect(c.args).not.toContain('low');
+    const named = benchCommand('claude:engineer', '/wt', {
+      runtimes,
+      model: 'opus',
+      resolve: false,
+    });
+    expect(named.args).toEqual(expect.arrayContaining(['--model', 'opus']));
+  });
+
   it('refuses other runtimes', () => {
     expect(() => benchCommand('gemini:engineer', '/wt', { resolve: false })).toThrow(
       /claude and codex/,
