@@ -13,6 +13,7 @@ import {
 import {
   applyTriggersOn,
   checkUserConfig,
+  hookRefusal,
   opsdConfig,
   RunStore,
   stateDir,
@@ -68,7 +69,9 @@ function list(ctx: TriggersCtx): number {
     {},
   );
   const roots = rootsOf(ctx);
-  const views = triggersView(roots, cfg, ws.user.machine, state, Date.now());
+  const views = triggersView(roots, cfg, ws.user.machine, state, Date.now(), (s) =>
+    hookRefusal(ctx.io.env, s),
+  );
   if (ctx.opts.json) {
     ctx.io.out(JSON.stringify(views, null, 2));
     return 0;
@@ -88,17 +91,21 @@ function list(ctx: TriggersCtx): number {
     for (const v of mine) {
       const where = v.runs_on ? ` runs_on ${v.runs_on.join(', ')}` : '';
       const head = v.when ? `${v.when}  ${v.target}${where}` : 'has errors';
-      const hook = v.hook
-        ? `each delivery ${v.hook === 'direct' ? 'runs the action' : 'files a finding'}`
-        : '';
+      const hook =
+        v.hook_refused ??
+        (v.hook
+          ? `each delivery ${v.hook === 'direct' ? 'runs the action' : 'files a finding'}`
+          : '');
       const time = v.next_fire
         ? `next ${localTime(Date.parse(v.next_fire))}`
         : hook
           ? ''
           : 'next never';
-      const next = v.here
-        ? [time, hook].filter(Boolean).join('; ')
-        : [`not here: ${v.why}`, hook].filter(Boolean).join('; ');
+      // A webhook-only trigger whose deliveries are refused says so once.
+      const next =
+        v.here || (v.hook_refused && v.why === v.hook_refused)
+          ? [time, hook].filter(Boolean).join('; ')
+          : [`not here: ${v.why}`, hook].filter(Boolean).join('; ');
       const last = v.last_fire ? `, last ${localTime(Date.parse(v.last_fire))}` : '';
       ctx.io.out(`  ${v.name}  ${head}  ${next}${last}`);
     }

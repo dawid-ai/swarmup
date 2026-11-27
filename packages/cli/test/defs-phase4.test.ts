@@ -185,6 +185,31 @@ describe('trigger consent', () => {
     );
   });
 
+  it('says a webhook refuses deliveries while its secret is too short', async () => {
+    const p = project();
+    write(
+      p.store,
+      'hook',
+      'webhook: {verify: hmac, secret: QA_HOOK_SECRET}\naction: run\nagent: claude:pm\n',
+    );
+    write(p.store, 'both', `${DIGEST}webhook: {verify: hmac, secret: QA_HOOK_SECRET}\n`);
+    await cli(p, ['triggers', 'on', '--root', 'demo', '--trust']);
+    writeFileSync(join(p.dir, 'secrets.yml'), 'QA_HOOK_SECRET: short\n');
+    const refused = (await cli(p, ['triggers', 'list'])).out.join('\n');
+    expect(refused).not.toContain('files a finding');
+    expect(refused).toMatch(
+      /^ {2}hook {2}webhook hmac {2}run claude:pm {2}refuses deliveries until QA_HOOK_SECRET in secrets.yml has 16 or more characters$/m,
+    );
+    expect(refused).toMatch(
+      /^ {2}both .*; refuses deliveries until QA_HOOK_SECRET in secrets.yml has 16 or more characters$/m,
+    );
+    writeFileSync(join(p.dir, 'secrets.yml'), 'QA_HOOK_SECRET: a-value-of-sixteen-or-more\n');
+    const fine = (await cli(p, ['triggers', 'list'])).out.join('\n');
+    expect(fine).toMatch(
+      /^ {2}hook {2}webhook hmac {2}run claude:pm {2}each delivery files a finding$/m,
+    );
+  });
+
   it('trusts triggers with defs trust, listing what fires', async () => {
     const p = project();
     write(p.store, 'digest', DIGEST);

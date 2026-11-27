@@ -452,26 +452,56 @@ export function dedupeKeys(
   ];
 }
 
+/** Why a webhook's secret cannot be used, from {@link hookSecret}. */
+export interface HookSecretProblem {
+  /** A sentence that names the secret, for logs, doctor and the CLI. */
+  why: string;
+  /** The same after the secret's name, as the app shows it: `is shorter than 16 characters ...`. */
+  about: string;
+  /** What the trigger does meanwhile: `refuses deliveries until ...`. */
+  refusal: string;
+}
+
 /**
  * The value of secret `name` from `secrets.yml`, or why there is none to use: unset, unreadable,
  * or shorter than {@link HOOK_SECRET_MIN} characters, which would let anyone forge a signature.
- * The reason names the secret, never its value; it is for logs, doctor and the CLI only.
+ * The reason names the secret, never its value.
  */
 export function hookSecret(
   env: NodeJS.ProcessEnv,
   name: string,
-): { value: string } | { why: string } {
+): { value: string } | HookSecretProblem {
   let value: string | undefined;
   try {
     value = readSecrets(env)[name];
   } catch {
-    return { why: 'secrets.yml cannot be read' };
+    return {
+      why: 'secrets.yml cannot be read',
+      about: 'cannot be read: secrets.yml does not parse',
+      refusal: 'refuses deliveries until secrets.yml can be read',
+    };
   }
-  if (value === undefined) return { why: `secrets.yml has no value for ${name}` };
+  if (value === undefined) {
+    return {
+      why: `secrets.yml has no value for ${name}`,
+      about: 'has no value in secrets.yml',
+      refusal: `refuses deliveries until ${name} has a value in secrets.yml`,
+    };
+  }
   if (value.length < HOOK_SECRET_MIN) {
-    return { why: `${name} in secrets.yml is shorter than ${HOOK_SECRET_MIN} characters` };
+    return {
+      why: `${name} in secrets.yml is shorter than ${HOOK_SECRET_MIN} characters`,
+      about: `is shorter than ${HOOK_SECRET_MIN} characters in secrets.yml`,
+      refusal: `refuses deliveries until ${name} in secrets.yml has ${HOOK_SECRET_MIN} or more characters`,
+    };
   }
   return { value };
+}
+
+/** What a webhook with secret `name` does meanwhile when the secret is unusable, else undefined. */
+export function hookRefusal(env: NodeJS.ProcessEnv, name: string): string | undefined {
+  const secret = hookSecret(env, name);
+  return 'refusal' in secret ? secret.refusal : undefined;
 }
 
 // ---- The listener ------------------------------------------------------------------------------

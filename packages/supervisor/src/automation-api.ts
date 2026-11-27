@@ -22,7 +22,7 @@ import {
 import type { OpsdConfig } from './config.js';
 import { opsdConfig } from './config.js';
 import type { HookListenerState, HookLogEntry } from './hooks.js';
-import { hookConfig, hookRoots, hookSecret, HOOKS_LISTENER } from './hooks.js';
+import { hookConfig, hookRoots, hookRefusal, hookSecret, HOOKS_LISTENER } from './hooks.js';
 import type { Supervisor } from './supervisor.js';
 import type { TriggerView } from './triggers.js';
 import { TRIGGERS_STATE, triggersView } from './triggers.js';
@@ -127,7 +127,10 @@ export interface AutomationTrigger extends TriggerView {
     secret: string;
     /** `secrets.yml` holds a value of at least 16 characters for it. */
     secret_ok: boolean;
-    /** Why the listener cannot use the secret; names the secret, never its value. */
+    /**
+     * Why the listener cannot use the secret, worded to follow its name (`is shorter than 16
+     * characters in secrets.yml`); never its value.
+     */
     secret_why?: string;
     /** A person approved direct actions for it here (`swarmupd.hooks.direct.<root>.<name>`). */
     direct: boolean;
@@ -210,8 +213,8 @@ export function automationView(sup: Supervisor, logTail: string, now = Date.now(
   const roots = hookRoots(sup.ws());
   const machine = sup.userConfig.machine;
   const state = sup.store.readJson<Record<string, number>>(TRIGGERS_STATE, {});
-  const views = triggersView(roots, cfg, machine, state, now);
   const env = sup.context.env;
+  const views = triggersView(roots, cfg, machine, state, now, (s) => hookRefusal(env, s));
   const out: AutomationRoot[] = roots.map((r) => {
     const set = loadDefinitions(r.dir);
     const defs = set.triggers.flatMap((t) => (t.def ? [t.def] : []));
@@ -233,7 +236,7 @@ export function automationView(sup: Supervisor, logTail: string, now = Date.now(
             verify: def.webhook.verify,
             secret: def.webhook.secret,
             secret_ok: 'value' in secret,
-            ...('why' in secret ? { secret_why: secret.why } : {}),
+            ...('about' in secret ? { secret_why: secret.about } : {}),
             direct: machineCfg.hooks.direct[r.name]?.[v.name] === true,
           };
         }

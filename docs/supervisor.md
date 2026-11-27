@@ -831,7 +831,8 @@ the API, its own port, and no API token or run token is valid on it.
   one line at a time for the first 10 a minute; the rest go into one summary line, so a flood
   never pushes real deliveries out of the log.
 - **Check it:** `swarmup triggers list` says per trigger whether a delivery files a finding or
-  runs the action here. `swarmup trigger test <root>/<name> --payload FILE --sign` posts a signed
+  runs the action here, or that the listener refuses its deliveries until its secret is set and 16
+  or more characters long. `swarmup trigger test <root>/<name> --payload FILE --sign` posts a signed
   file to the local listener and prints the answer; without `--sign` it shows the refusal.
   `swarmup trigger fire <root>/<name> [--payload FILE]` does what a delivery does without the
   listener. `swarmup doctor` reports whether the listener is off, listening or failed to listen,

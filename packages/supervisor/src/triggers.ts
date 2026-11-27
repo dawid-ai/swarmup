@@ -129,6 +129,11 @@ export interface TriggerView {
    * finding for triage) or `direct` (the action, as `swarmupd.hooks.direct` approves).
    */
   hook?: 'finding' | 'direct';
+  /**
+   * For a trigger with a `webhook` section: the listener refuses each delivery, because the
+   * secret is unusable (`refuses deliveries until ...`). `hook` is unset then.
+   */
+  hook_refused?: string;
   /** Why it does not fire here. */
   why?: string;
   last_fire: string | null;
@@ -136,13 +141,18 @@ export interface TriggerView {
   next_fire: string | null;
 }
 
-/** Every trigger of `roots`, with whether and when it fires on this machine. */
+/**
+ * Every trigger of `roots`, with whether and when it fires on this machine. `refusal` says why
+ * the listener refuses a webhook's deliveries (see `hookRefusal`); a webhook-only trigger it
+ * refuses does not fire here.
+ */
 export function triggersView(
   roots: readonly TriggerRoot[],
   cfg: TriggerConfig,
   machine: string | undefined,
   state: Record<string, number>,
   now: number,
+  refusal: (secret: string) => string | undefined = () => undefined,
 ): TriggerView[] {
   const out: TriggerView[] = [];
   for (const r of roots) {
@@ -152,7 +162,8 @@ export function triggersView(
       const run = !gate && t.def ? runBlocker(rt, t.def, cfg) : null;
       // A webhook-only trigger still files findings when its agent may not start here.
       const hookOnly = !!t.def?.webhook && !t.def.every && !t.def.at && !t.def.cron;
-      const why = gate ?? (hookOnly ? null : run);
+      const refused = !gate && t.def?.webhook ? refusal(t.def.webhook.secret) : undefined;
+      const why = gate ?? (hookOnly ? (refused ?? null) : run);
       const direct = !run && cfg.hooks?.direct[r.name]?.[t.name] === true;
       const last = state[triggerKey(r.name, t.name)];
       let next: number | null = null;
@@ -169,7 +180,8 @@ export function triggersView(
         trust: rt.trust,
         here: !why,
         ...(why ? { why } : {}),
-        ...(!gate && t.def?.webhook ? { hook: direct ? 'direct' : 'finding' } : {}),
+        ...(!gate && t.def?.webhook && !refused ? { hook: direct ? 'direct' : 'finding' } : {}),
+        ...(refused ? { hook_refused: refused } : {}),
         last_fire: last !== undefined ? new Date(last).toISOString() : null,
         next_fire: next === null ? null : new Date(next).toISOString(),
       });

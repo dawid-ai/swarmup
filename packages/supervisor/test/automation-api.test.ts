@@ -185,6 +185,18 @@ describe('Automation API', () => {
     expect((await call('full-token', 'GET', '/api/automation')).text).not.toContain(SECRET);
   });
 
+  it('says why a webhook secret is unusable without repeating its name', async () => {
+    const { view, env } = await setup();
+    writeFileSync(secretsPath(env), 'HOOK_KEY: short\n');
+    const r = (await view()).roots.find((x) => x.root === 'test')!;
+    const issue = r.triggers.find((t) => t.name === 'issue')!;
+    expect(issue.webhook).toMatchObject({
+      secret: 'HOOK_KEY',
+      secret_ok: false,
+      secret_why: 'is shorter than 16 characters in secrets.yml',
+    });
+  });
+
   it('names where the listener listens, and when a restart would apply the config', async () => {
     const { sup, view } = await setup();
     const listener = new HookListener(sup, { port: 0, host: '127.0.0.1' });
