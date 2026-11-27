@@ -66,14 +66,13 @@ const AUTOMATION_POLL_MS = 5000;
 export function Automation({ nav }: { nav: Nav }) {
   const { data, error, set, reload } = useData<AutomationView>('/api/automation');
   // `swarmup triggers on|off`, trust and the listener settings live in the user config, whose
-  // edits send no store event: read the view again every few seconds while it is open and
-  // shown, and when the window gets focus back from the terminal.
+  // edits send no store event: read the view again every few seconds while it is open, and when
+  // the window gets focus back from the terminal. Windows reports a window behind the terminal as
+  // hidden, so the poll does not wait for it to show.
   const again = useRef(reload);
   again.current = reload;
   useEffect(() => {
-    const read = (): void => {
-      if (document.visibilityState !== 'hidden') again.current();
-    };
+    const read = (): void => again.current();
     const timer = setInterval(read, AUTOMATION_POLL_MS);
     window.addEventListener('focus', read);
     return () => {
