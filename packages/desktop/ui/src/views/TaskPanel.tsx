@@ -890,6 +890,14 @@ function useFollow(box: React.RefObject<HTMLDivElement | null>, count: number) {
 /** How long a referenced event is kept in view while the panel loads, and how often it is checked. */
 const HOLD_MS = 2500;
 const HOLD_POLL_MS = 100;
+/**
+ * How a jump scrolls: smoothly, except in a window the system reports hidden, where a smooth
+ * scroll does not move until the window shows.
+ */
+const centered = (): ScrollIntoViewOptions => ({
+  behavior: document.visibilityState === 'hidden' ? 'auto' : 'smooth',
+  block: 'center',
+});
 /** What you do in the panel that ends that hold: the position is yours from then on. */
 const YOUR_SCROLL = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
@@ -904,16 +912,14 @@ function Thread({
 }) {
   const pairs = pairAnswers(events);
   const [flash, setFlash] = useState<string | null>(null);
-  // The pending flash timeout and jump frame, cleared on unmount so neither fires after the
-  // panel closes (or after a test environment is torn down).
+  // The pending flash timeout, cleared on unmount so it does not fire after the panel closes (or
+  // after a test environment is torn down).
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const jumpFrame = useRef<number | undefined>(undefined);
   /** Stops following a referenced event (see `jumpAndHold`). */
   const release = useRef<(() => void) | undefined>(undefined);
   useEffect(
     () => () => {
       clearTimeout(flashTimer.current);
-      if (jumpFrame.current !== undefined) cancelAnimationFrame(jumpFrame.current);
       release.current?.();
     },
     [],
@@ -924,7 +930,7 @@ function Thread({
     flashTimer.current = setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600);
   };
   const jump = (id: string): void => {
-    document.getElementById(`ev-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.getElementById(`ev-${id}`)?.scrollIntoView(centered());
     flashOn(id);
   };
   /**
@@ -949,7 +955,7 @@ function Thread({
       const now = place();
       if (Math.abs(now - last) < 2) return;
       last = now;
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.scrollIntoView(centered());
       flashOn(id);
     }, HOLD_POLL_MS);
     const stop = (): void => {
@@ -960,16 +966,15 @@ function Thread({
     for (const type of YOUR_SCROLL) box.addEventListener(type, stop, { passive: true });
     release.current = stop;
   };
-  // Jump to the referenced event once it has loaded, once per reference opened.
+  // Jump to the referenced event once it has loaded, once per reference opened. The effect runs
+  // after the rows are in the page; no animation frame, which never comes while the window is
+  // behind another one.
   const jumped = useRef<number | null>(null);
   const target = focus ? findEvent(events, focus.event) : undefined;
   useEffect(() => {
     if (!focus || !target || jumped.current === focus.n) return;
     jumped.current = focus.n;
-    jumpFrame.current = requestAnimationFrame(() => {
-      jumpFrame.current = undefined;
-      jumpAndHold(target.id);
-    });
+    jumpAndHold(target.id);
   }, [focus, target]);
   const byId = new Map(events.map((e) => [e.id, e]));
   return (

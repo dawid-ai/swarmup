@@ -479,7 +479,7 @@ it('clears the reference flash timer when the task panel unmounts after a jump',
         onClose: vi.fn(),
       }),
     );
-    // Let the jump's animation frame run.
+    // Let the jump run.
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
     });
@@ -540,5 +540,37 @@ it('keeps an event reference in view while content above it still loads', async 
     expect(scroll).toHaveBeenCalledTimes(2);
   } finally {
     Element.prototype.scrollIntoView = had;
+  }
+});
+
+it('jumps to an event reference in a window the system reports hidden, where frames never run', async () => {
+  answers.set('/api/tasks/r%2FAO-0014', {
+    task: task({ id: 'AO-0014', status: 'in-progress' }),
+    body: '',
+    events: [
+      { id: EVT, type: 'comment', actor: 'codex:qa', at: '2026-11-03T10:00:00Z', body: 'Note' },
+    ],
+  });
+  const scroll = vi.fn();
+  const had = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = scroll;
+  // Chromium runs no animation frame while the window is behind another one.
+  vi.stubGlobal('requestAnimationFrame', () => 0);
+  try {
+    await mount(
+      createElement(TaskPanel, {
+        id: 'r/AO-0014',
+        focus: { event: EVT, n: 1 },
+        nav: nav(),
+        onClose: vi.fn(),
+      }),
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(scroll).toHaveBeenCalledTimes(1);
+  } finally {
+    Element.prototype.scrollIntoView = had;
+    vi.unstubAllGlobals();
   }
 });
