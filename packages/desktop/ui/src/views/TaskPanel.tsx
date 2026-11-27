@@ -147,17 +147,32 @@ export function TaskPanel({
   const events = threadEvents(data?.events ?? [], written);
   const scroller = useRef<HTMLDivElement>(null);
   const follow = useFollow(scroller, events.length);
-  // Escape closes the panel, as it closes a dialog. It is left alone when a dialog is open on top
-  // or a picker took it (both handle their own Escape), and when it went to a text field, so it
-  // never drops a comment being typed.
+  // Escape closes the panel, as it closes a dialog, unless that could lose work or belongs to
+  // something else: a dialog open on top or a picker that took the key (both handle their own
+  // Escape), a key typed in a text field, the plan editor open, or text left in any field of the
+  // panel, such as a comment not sent yet.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const textField = (el: Element | null): el is HTMLInputElement | HTMLTextAreaElement =>
+      el instanceof HTMLTextAreaElement ||
+      (el instanceof HTMLInputElement &&
+        !/^(checkbox|radio|button|submit|range|color)$/.test(el.type));
     const key = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (el?.isContentEditable || textField(el)) return;
       if (document.querySelector('[role="dialog"]')) return;
+      const box = sheet.current;
+      if (box?.querySelector('[data-plan-editor]')) return;
+      if (
+        [...(box?.querySelectorAll('input, textarea') ?? [])].some(
+          (f) => textField(f) && f.value.trim(),
+        )
+      ) {
+        return;
+      }
       closeRef.current();
     };
     document.addEventListener('keydown', key);
@@ -224,6 +239,7 @@ export function TaskPanel({
       onMouseDown={onClose}
     >
       <div
+        ref={sheet}
         className="flex h-full w-[660px] max-w-[96vw] flex-col border-l border-white/10 bg-ink-900 shadow-[-30px_0_80px_-20px_rgba(0,0,0,0.8)]"
         onMouseDown={(e) => e.stopPropagation()}
         style={{ animation: 'rise 0.25s cubic-bezier(0.2,0.7,0.2,1) both' }}

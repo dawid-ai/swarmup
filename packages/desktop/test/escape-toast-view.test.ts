@@ -108,6 +108,29 @@ describe('Escape and the task panel', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('closes it when the key went to a checkbox, which holds no typing', async () => {
+    const onClose = await panel();
+    const box2 = document.createElement('input');
+    box2.type = 'checkbox';
+    box.querySelector('textarea')!.parentElement!.append(box2);
+    await escape(box2);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves it open while a field in the panel holds text, such as a comment not sent', async () => {
+    const onClose = await panel();
+    const comment = box.querySelector('textarea')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        comment,
+        'half a thought',
+      );
+      comment.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await escape();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('leaves it open while a dialog is open on top', async () => {
     const onClose = await panel();
     const dialog = document.createElement('div');
