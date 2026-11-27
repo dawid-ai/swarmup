@@ -208,9 +208,11 @@ true`) and has a role file in the store with `status: active`.
 - **Once per fire time:** swarmupd records in `triggers.json`, in its state folder, when each
   trigger last fired on this machine, so a restart never fires one fire time twice. A new
   `every` trigger fires at once; a new `at` or `cron` trigger fires first at its next time after
-  this machine first sees it. A trigger that stops firing here (turned off, untrusted, disabled,
-  `runs_on` no longer naming the machine) loses its record, so when it fires again it starts
-  from then, never for a time weeks ago. After a pause or a stop of swarmupd, each trigger fires
+  this machine first sees it. A trigger that stops firing here (removed, disabled, `runs_on` no
+  longer naming the machine, or triggers turned off while another root keeps them on) loses its
+  record, so when it fires again it starts from then, never for a time weeks ago. A set that
+  changed and waits for a person to trust it again keeps its triggers' records, so trusting it
+  again fires none of them early. After a pause or a stop of swarmupd, each trigger fires
   once for the latest time it missed. Each fire is recorded before it acts (for a `run`, once
   the limits have room, just before the launch), so a crash or a failure never starts it twice.
   A cron time that a spring-forward change skips fires at the first minute after the gap, as in
