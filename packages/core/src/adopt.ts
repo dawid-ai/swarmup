@@ -19,7 +19,8 @@ import type { DoneWhenEntry } from './criteria.js';
 import { deleteEnvVars, envVar } from './env.js';
 import { assertActor, OpsError } from './ids.js';
 import { initRoot, templateAgentIds } from './init.js';
-import { detectMapType, initMap, mapDirOf, readMap, writeMapIndex } from './map.js';
+import { initMap, mapDirOf, readMap, writeMapIndex } from './map.js';
+import type { MapType } from './map.js';
 import type { Priority } from './model.js';
 import { Workspace } from './workspace.js';
 
@@ -544,6 +545,11 @@ export interface ProjectTemplate {
   agents: PlannedAgent[];
   /** Repo files by path; `{{name}}` becomes the project name. */
   files: Record<string, string>;
+  /**
+   * The type of the project's map: the template says what the project is, since a new folder
+   * holds only the template's README and AGENTS.md, which detection reads as a campaign.
+   */
+  mapType: MapType;
   /** Project map files by path, written over a fresh `swarmup map init` (W8). */
   map?: Record<string, string>;
   tasks: PlannedTask[];
@@ -590,6 +596,7 @@ function readme(title: string, what: string): string {
 export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   {
     id: 'web-app',
+    mapType: 'code',
     description: 'a web app with a UI, a server side and tests',
     workflows: ['feature', 'bugfix'],
     agents: [
@@ -636,6 +643,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   },
   {
     id: 'library',
+    mapType: 'code',
     description: 'a package other code imports, with tests, docs and releases',
     workflows: ['feature', 'bugfix'],
 
@@ -683,6 +691,7 @@ export const PROJECT_TEMPLATES: ProjectTemplate[] = [
   },
   {
     id: 'docs-site',
+    mapType: 'website',
     description: 'a documentation or content site',
     agents: [
       { id: 'claude:docs', why: 'pages and structure' },
@@ -1182,7 +1191,7 @@ export function newProject(
     writeFileSync(join(project, f), fill(t.files[f]!, name));
   }
   if (t.map) {
-    initMap(project, { type: 'campaign', name });
+    initMap(project, { type: t.mapType, name });
     for (const [f, text] of Object.entries(t.map)) {
       mkdirSync(dirname(join(project, f)), { recursive: true });
       writeFileSync(join(project, f), fill(text, name));
@@ -1194,7 +1203,7 @@ export function newProject(
     }
   } else if (opts.map !== false) {
     // Every project starts with a map (W2): a root node agents fill in as the code takes shape.
-    const made = initMap(project, { type: detectMapType(project), name });
+    const made = initMap(project, { type: t.mapType, name });
     for (const f of made.files.map((x) => `.swarmup/map/${x}`)) {
       if (!files.includes(f)) files.push(f);
     }

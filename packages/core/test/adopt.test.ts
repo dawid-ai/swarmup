@@ -242,6 +242,20 @@ describe('newProject', () => {
     expect(res.tasks[0]!.title).toBe('Pick the language and scaffold tiny-lib');
   });
 
+  it("starts the map of the template's project type, not the type of the empty folder", () => {
+    const parent = tmp();
+    const typeOf = (template: string): string | undefined => {
+      const dir = join(parent, template);
+      newProject(dir, template, { actor: 'human:dawid', env: env(parent), tasks: [] });
+      const root = readFileSync(join(dir, '.swarmup', 'map', 'index.md'), 'utf8');
+      return /^type: (\w+)$/m.exec(root)?.[1];
+    };
+    expect(typeOf('library')).toBe('code');
+    expect(typeOf('web-app')).toBe('code');
+    expect(typeOf('docs-site')).toBe('website');
+    expect(typeOf('campaign')).toBe('campaign');
+  });
+
   it('skips git init inside a repo and refuses a folder that is not empty', () => {
     const parent = tmp();
     execFileSync('git', ['init', '-q'], { cwd: parent, windowsHide: true });
