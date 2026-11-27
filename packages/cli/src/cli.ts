@@ -4251,7 +4251,7 @@ export function run(argv: string[], io: Io): number | Promise<number> {
   }
   const cmd = COMMANDS[name];
   if (!cmd) {
-    io.err(`ops: unknown command '${name}'. Run 'swarmup help'.`);
+    io.err(`swarmup: unknown command '${name}'. Run 'swarmup help'.`);
     return 2;
   }
   try {
