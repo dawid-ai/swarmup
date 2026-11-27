@@ -423,6 +423,43 @@ describe('New task: project dropdown', () => {
     expect(dialog('New task')).not.toBeNull();
   });
 
+  it('offers only the chosen project’s workflows from New task', async () => {
+    await start();
+    click(button('New task'));
+    // web-store has no workflows: the flow says so and offers Workflows, with no Start.
+    click(combo());
+    type(combo(), 'web-store');
+    key(combo(), 'Enter');
+    click(button('Start a workflow', dialog('New task')!));
+    await settle();
+    let flow = dialog('Start a workflow')!;
+    expect(flow.querySelector('[data-no-workflows]')).not.toBeNull();
+    expect(flow.querySelector('select')).toBeNull();
+    expect([...flow.querySelectorAll('button')].map((b) => b.textContent?.trim())).not.toContain(
+      'Start',
+    );
+    click(button('Cancel', flow));
+    await settle();
+
+    // acme has one: the flow lists it and starts it in acme.
+    click(button('New task'));
+    click(button('Start a workflow', dialog('New task')!));
+    await settle();
+    flow = dialog('Start a workflow')!;
+    expect(flow.querySelector('[data-no-workflows]')).toBeNull();
+    expect(flow.textContent).toContain('2 stages.');
+  });
+
+  it('lists every project’s workflows from the palette, with the project shown', async () => {
+    await start();
+    key(document.body, 'k', { ctrlKey: true });
+    const palette = document.body.querySelector<HTMLElement>('[data-modal]')!;
+    click(button('Start a workflow', palette));
+    await settle();
+    const workflow = dialog('Start a workflow')!.querySelector('select')!;
+    expect([...workflow.options].map((o) => o.textContent)).toEqual(['acme: Bug fix']);
+  });
+
   it('finds Start a workflow by typing in the palette', async () => {
     await start();
     key(document.body, 'k', { ctrlKey: true });

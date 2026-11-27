@@ -4,6 +4,7 @@ import {
   ExternalLink,
   FileText,
   Link2,
+  ListTodo,
   ListTree,
   Map as MapIcon,
   RefreshCw,
@@ -31,9 +32,13 @@ import type {
   MapType,
   MapView,
   Settings,
+  Task,
 } from '../types';
 import { MapGraph } from '../ui/map-graph';
 import { useProjectLabel } from '../ui/project-label';
+
+/** The title start of the task Add project files to build a project's first map. */
+const MAP_TASK_TITLE = 'Build the project map';
 
 const TYPES: Array<[MapType, string]> = [
   ['code', 'Code'],
@@ -48,7 +53,7 @@ const TYPES: Array<[MapType, string]> = [
  * `#<node id>` to open that node; a leading `check:` or `graph:` opens the check list or the graph
  * (`check:shop#core/fold`), for links and the screenshot run.
  */
-export function ProjectMap({ selected }: { nav: Nav; selected?: string }) {
+export function ProjectMap({ nav, selected }: { nav: Nav; selected?: string }) {
   const opts = (selected ?? '').split(':');
   const [wantRoot, wantNode] = (opts.pop() ?? '').split('#');
   const settings = useData<Settings>('/api/settings');
@@ -63,6 +68,15 @@ export function ProjectMap({ selected }: { nav: Nav; selected?: string }) {
     picked ?? (shown && roots.some((r) => r.name === shown) ? shown : undefined) ?? roots[0]?.name;
   const map = useData<MapView>(root ? `/api/map?root=${q(root)}` : null);
   const data = map.data?.root === root ? map.data : undefined;
+  // Without a map, the open task Add project filed to build it, if any, next to Create map.
+  const tasks = useData<Task[]>(data && !data.exists ? '/api/tasks' : null);
+  const mapTask = (tasks.data ?? []).find(
+    (t) =>
+      t.root === root &&
+      t.status !== 'done' &&
+      t.status !== 'parked' &&
+      t.title.startsWith(MAP_TASK_TITLE),
+  );
 
   const [text, setText] = useState('');
   const [grouping, setGrouping] = useState<'kind' | 'tree'>('kind');
@@ -219,6 +233,15 @@ export function ProjectMap({ selected }: { nav: Nav; selected?: string }) {
                 <Button kind="primary" icon={MapIcon} onClick={create} disabled={busy}>
                   Create map
                 </Button>
+                {mapTask && (
+                  <Button
+                    icon={ListTodo}
+                    title={mapTask.title}
+                    onClick={() => nav.openTask(`${mapTask.root}/${mapTask.id}`)}
+                  >
+                    Open {mapTask.id}
+                  </Button>
+                )}
               </div>
             }
           >

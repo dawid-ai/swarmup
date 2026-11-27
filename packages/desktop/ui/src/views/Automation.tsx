@@ -9,7 +9,7 @@ import {
   Webhook,
   Zap,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Nav } from '../App';
 import { api, refreshSoon, useData } from '../api';
 import { Button, Empty, ErrorLine, Modal, Section, Toggle, useAction, cx } from '../components';
@@ -56,12 +56,30 @@ const hasTrust = (r: AutomationRoot): boolean =>
   r.checks?.trust === 'trusted' ||
   r.checks?.trust === 'changed';
 
+/** How often the open Automation view reads its state again. */
+const AUTOMATION_POLL_MS = 5000;
+
 /**
  * Automation: what git may start on this machine. Each root's git triggers and merge checks with
  * the machine's consent and trust, and the inbound webhook listener. Every change is a person's.
  */
 export function Automation({ nav }: { nav: Nav }) {
-  const { data, error, set } = useData<AutomationView>('/api/automation');
+  const { data, error, set, reload } = useData<AutomationView>('/api/automation');
+  // `swarmup triggers on|off`, trust and the listener settings live in the user config, whose
+  // edits send no store event: read the view again every few seconds while it is open, and when
+  // the window gets focus back from the terminal. Windows reports a window behind the terminal as
+  // hidden, so the poll does not wait for it to show.
+  const again = useRef(reload);
+  again.current = reload;
+  useEffect(() => {
+    const read = (): void => again.current();
+    const timer = setInterval(read, AUTOMATION_POLL_MS);
+    window.addEventListener('focus', read);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', read);
+    };
+  }, []);
   const act = useAction();
   const [review, setReview] = useState<AutomationRoot | null>(null);
   const [direct, setDirect] = useState<AutomationTrigger | null>(null);

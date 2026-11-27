@@ -84,9 +84,9 @@ async function settle(): Promise<void> {
 
 const nav = (): Nav => ({ me: 'human:dawid', openTask: vi.fn(), go: vi.fn() });
 
-async function mount(selected?: string): Promise<void> {
+async function mount(selected?: string, n: Nav = nav()): Promise<void> {
   root = createRoot(box);
-  await act(async () => root!.render(createElement(ProjectMap, { nav: nav(), selected })));
+  await act(async () => root!.render(createElement(ProjectMap, { nav: n, selected })));
   await settle();
 }
 
@@ -213,6 +213,58 @@ describe('Map view without a map', () => {
     await click(button('Create map'));
     expect(posts).toEqual([{ path: '/api/map/init', body: { root: 'shop', type: 'website' } }]);
     expect(gets.filter((g) => g === '/api/map?root=shop')).toHaveLength(2);
+  });
+});
+
+describe('Map view without a map, with a task that builds it', () => {
+  it('links the open Build the project map task next to Create map', async () => {
+    const none = {
+      ...view,
+      exists: false,
+      dir: null,
+      type: null,
+      detected: 'code',
+      summary: '',
+      kinds: [],
+      nodes: [],
+    } satisfies MapView;
+    answers.set('/api/map?root=shop', none);
+    const t = (id: string, rootName: string, title: string, status = 'todo') => ({
+      id,
+      root: rootName,
+      title,
+      status,
+      type: 'task',
+      priority: 'p2',
+    });
+    answers.set('/api/tasks', [
+      t('WEB-0002', 'web', 'Build the project map of web'),
+      t('SHO-0001', 'shop', 'Record the baseline'),
+      t('SHO-0003', 'shop', 'Build the project map of shop'),
+    ]);
+    const n = nav();
+    await mount(undefined, n);
+    const open = button('Open SHO-0003');
+    expect(open.title).toBe('Build the project map of shop');
+    await click(open);
+    expect(n.openTask).toHaveBeenCalledWith('shop/SHO-0003');
+  });
+
+  it('offers no task link when no open task builds the map', async () => {
+    answers.set('/api/map?root=shop', {
+      ...view,
+      exists: false,
+      dir: null,
+      type: null,
+      detected: 'code',
+      summary: '',
+      kinds: [],
+      nodes: [],
+    } satisfies MapView);
+    answers.set('/api/tasks', []);
+    await mount();
+    expect(() => button(/^Open /)).toThrow();
+    expect(button('Create map')).toBeDefined();
   });
 });
 

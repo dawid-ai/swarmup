@@ -970,9 +970,13 @@ function KindFields({
         <div className="flex flex-wrap items-center gap-2">
           <Select
             value={d.check}
-            onChange={(check) => onSet({ check })}
+            // page-contains reads the published page, so it is checked after publish.
+            onChange={(check) =>
+              onSet(check === 'page-contains' ? { check, when: 'publish' } : { check })
+            }
             options={CHECK_NAMES.map((n) => [n, n])}
-            className="w-36 font-mono"
+            // Wide enough for the longest name, heading-structure.
+            className="w-48 font-mono"
           />
           {(CHECKS[d.check] ?? []).map((f) =>
             f.type === 'bool' || f.type === 'select' ? (

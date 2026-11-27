@@ -96,7 +96,7 @@ export function Empty(props: {
   );
 }
 
-export function ErrorLine({ error }: { error: string | null | undefined }) {
+export function ErrorLine({ error }: { error: ReactNode }) {
   if (!error) return null;
   return (
     <div className="animate-fade flex items-start gap-2 rounded-lg border border-bad/25 bg-bad/8 px-3 py-2 text-sm text-[#ffb3ba]">

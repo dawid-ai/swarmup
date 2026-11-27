@@ -8,6 +8,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Nav } from '../ui/src/App';
 import type { Task, TaskDetail } from '../ui/src/types';
+import { localTime } from '../ui/src/lib/format';
 import { draftOf, draftProblem, entryOf } from '../ui/src/ui/criteria';
 import { TaskPanel } from '../ui/src/views/TaskPanel';
 
@@ -193,6 +194,67 @@ describe('Publish with an adapter', () => {
     await click(again);
     await click(button('Publish now')!);
     expect(posts[1]!.body).toEqual({ ...pinned, again: true });
+  });
+
+  it('says in the app’s words that these files went out already', async () => {
+    const at = '2026-11-27T04:36:56.700Z';
+    const call = window.swarmup!.call;
+    window.swarmup!.call = (method: 'GET' | 'POST', path: string, body?: unknown) =>
+      path === `${TASK_PATH}/preview`
+        ? Promise.resolve({
+            ok: true,
+            data: { commit: 'abcdef1234567890', files: [{ path: 'posts/x.md', kind: 'markdown' }] },
+          })
+        : method === 'POST'
+          ? Promise.resolve({
+              ok: false,
+              error: `LC-0010: adapter blog already ran on these files (01M8ZZZZ by human:dawid, ${at}); pass --again to run it again`,
+            })
+          : call(method, path, body);
+    detail = { ...detail, task: task({ labels: ['publish:blog'] }) };
+    await mount();
+    await click(button('Publish')!);
+    await settle();
+    await click(button('Publish now')!);
+    const form = box.querySelector('[data-publish-adapter]')!;
+    expect(form.textContent).toContain(
+      `Already published these files with blog on ${localTime(at)}. Tick Again to publish them again.`,
+    );
+    expect(form.textContent).not.toContain('01M8ZZZZ');
+    expect(form.textContent).not.toContain('--again');
+  });
+
+  it('publishes a done task again, with Again ticked', async () => {
+    const call = window.swarmup!.call;
+    window.swarmup!.call = (method: 'GET' | 'POST', path: string, body?: unknown) =>
+      path === `${TASK_PATH}/preview`
+        ? Promise.resolve({
+            ok: true,
+            data: { commit: 'abcdef1234567890', files: [{ path: 'posts/x.md', kind: 'markdown' }] },
+          })
+        : call(method, path, body);
+    detail = { ...detail, task: task({ status: 'done', labels: ['publish:blog'] }) };
+    await mount();
+    expect(button('Mark published')).toBeUndefined();
+    await click(button('Publish')!);
+    await settle();
+    const again = box.querySelector<HTMLInputElement>('[data-publish-adapter] input')!;
+    expect(again.checked).toBe(true);
+    expect(again.disabled).toBe(true);
+    expect(box.querySelector('[data-publish-adapter]')!.textContent).toContain('The task is done');
+    await click(button('Publish now')!);
+    expect(posts).toEqual([
+      {
+        path: `${TASK_PATH}/publish`,
+        body: {
+          as: 'human:dawid',
+          adapter: 'blog',
+          commit: 'abcdef1234567890',
+          artifacts: ['posts/x.md'],
+          again: true,
+        },
+      },
+    ]);
   });
 
   it('is not offered without the label', async () => {

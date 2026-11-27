@@ -31,6 +31,7 @@ import {
   UserRoundPlus,
   X,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import type { Nav } from '../App';
 import { GateActions } from '../ui/gate';
@@ -48,7 +49,7 @@ import {
   Who,
   cx,
 } from '../components';
-import { ago, minutes, ownerlessLabel, tokens } from '../lib/format';
+import { ago, localTime, minutes, ownerlessLabel, tokens } from '../lib/format';
 import {
   dueLabel,
   identity,
@@ -228,8 +229,12 @@ export function TaskPanel({
   const reviewForm = reviewsMe && criteria.length > 0;
   // A publish task is a person's (W8): they post the approved work, then record where it went.
   const publishable = Boolean(open && t?.type === 'publish' && t.owner?.startsWith('human:'));
+  // A done publish task publishes again with Again, so its adapter stays in reach.
+  const republish = Boolean(
+    t?.type === 'publish' && t.status === 'done' && (!t.owner || t.owner.startsWith('human:')),
+  );
   // The adapter its `publish:<name>` label names, which swarmupd runs once on Publish (W8 phase 3).
-  const adapter = publishable ? publishAdapterLabel(t?.labels) : undefined;
+  const adapter = publishable || republish ? publishAdapterLabel(t?.labels) : undefined;
   // A milestone, a parent, or a task that has a brief anyway.
   const briefShown = Boolean(t && (milestone || (data?.children?.length ?? 0) > 0 || data?.brief));
 
@@ -335,7 +340,11 @@ export function TaskPanel({
           )}
         </header>
 
-        <div ref={scroller} className="relative min-h-0 flex-1 overflow-auto px-6 py-5">
+        <div
+          ref={scroller}
+          data-panel-scroll
+          className="relative min-h-0 flex-1 overflow-auto px-6 py-5"
+        >
           <ErrorLine error={error ?? moveError ?? act.error} />
           {t && (
             <div className="panel grid grid-cols-[120px_1fr] items-center gap-x-3 gap-y-2.5 p-4 text-sm">
@@ -554,6 +563,7 @@ export function TaskPanel({
             <PublishAdapterForm
               id={id}
               adapter={adapter}
+              done={republish}
               nav={nav}
               onDone={() => {
                 setPanel(null);
@@ -893,6 +903,20 @@ function useFollow(box: React.RefObject<HTMLDivElement | null>, count: number) {
   return { unseen, toEnd };
 }
 
+/** How long a referenced event is kept in view while the panel loads, and how often it is checked. */
+const HOLD_MS = 2500;
+const HOLD_POLL_MS = 100;
+/**
+ * How a jump scrolls: smoothly, except in a window the system reports hidden, where a smooth
+ * scroll does not move until the window shows.
+ */
+const centered = (): ScrollIntoViewOptions => ({
+  behavior: document.visibilityState === 'hidden' ? 'auto' : 'smooth',
+  block: 'center',
+});
+/** What you do in the panel that ends that hold: the position is yours from then on. */
+const YOUR_SCROLL = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
 function Thread({
   events,
   focus,
@@ -904,33 +928,69 @@ function Thread({
 }) {
   const pairs = pairAnswers(events);
   const [flash, setFlash] = useState<string | null>(null);
-  // The pending flash timeout and jump frame, cleared on unmount so neither fires after the
-  // panel closes (or after a test environment is torn down).
+  // The pending flash timeout, cleared on unmount so it does not fire after the panel closes (or
+  // after a test environment is torn down).
   const flashTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const jumpFrame = useRef<number | undefined>(undefined);
+  /** Stops following a referenced event (see `jumpAndHold`). */
+  const release = useRef<(() => void) | undefined>(undefined);
   useEffect(
     () => () => {
       clearTimeout(flashTimer.current);
-      if (jumpFrame.current !== undefined) cancelAnimationFrame(jumpFrame.current);
+      release.current?.();
     },
     [],
   );
-  const jump = (id: string): void => {
-    document.getElementById(`ev-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const flashOn = (id: string): void => {
     setFlash(id);
     clearTimeout(flashTimer.current);
     flashTimer.current = setTimeout(() => setFlash((f) => (f === id ? null : f)), 1600);
   };
-  // Jump to the referenced event once it has loaded, once per reference opened.
+  const jump = (id: string): void => {
+    document.getElementById(`ev-${id}`)?.scrollIntoView(centered());
+    flashOn(id);
+  };
+  /**
+   * Jumps to a referenced event and keeps it in view while the panel settles: the description,
+   * criteria, artifacts and scores above the thread load after the events and push the event
+   * down. For a short time, each move of the event within the panel's content scrolls to it again
+   * and restarts the flash, until you scroll or click in the panel yourself.
+   */
+  const jumpAndHold = (id: string): void => {
+    release.current?.();
+    jump(id);
+    const el = document.getElementById(`ev-${id}`);
+    const box = el?.closest<HTMLElement>('[data-panel-scroll]');
+    if (!el || !box) return;
+    // The event's place in the panel's content, the same however far the panel is scrolled.
+    const place = (): number =>
+      el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    let last = place();
+    const until = Date.now() + HOLD_MS;
+    const timer = setInterval(() => {
+      if (!el.isConnected || Date.now() > until) return stop();
+      const now = place();
+      if (Math.abs(now - last) < 2) return;
+      last = now;
+      el.scrollIntoView(centered());
+      flashOn(id);
+    }, HOLD_POLL_MS);
+    const stop = (): void => {
+      clearInterval(timer);
+      for (const type of YOUR_SCROLL) box.removeEventListener(type, stop);
+      if (release.current === stop) release.current = undefined;
+    };
+    for (const type of YOUR_SCROLL) box.addEventListener(type, stop, { passive: true });
+    release.current = stop;
+  };
+  // Jump to the referenced event once it has loaded, once per reference opened. The effect runs
+  // after the rows are in the page; no animation frame, which never comes while the window is
+  // behind another one.
   const jumped = useRef<number | null>(null);
   const target = focus ? findEvent(events, focus.event) : undefined;
   useEffect(() => {
     if (!focus || !target || jumped.current === focus.n) return;
     jumped.current = focus.n;
-    jumpFrame.current = requestAnimationFrame(() => {
-      jumpFrame.current = undefined;
-      jump(target.id);
-    });
+    jumpAndHold(target.id);
   }, [focus, target]);
   const byId = new Map(events.map((e) => [e.id, e]));
   return (
@@ -1556,6 +1616,33 @@ export function publishAdapterLabel(labels: readonly string[] | undefined): stri
 }
 
 /**
+ * swarmupd's refusal of a publish in the app's words: the CLI's "adapter X already ran on these
+ * files (<event id> by <actor>, <time>); pass --again …" names the adapter and a local time, and
+ * points at **Again** instead of the flag. Any other error as it came.
+ */
+export function publishRefusal(error: string | null): ReactNode {
+  if (!error) return null;
+  const ran = /adapter (\S+) already ran on these files \(([^)]*)\); pass --again/.exec(error);
+  if (ran) {
+    const at = ran[2]!.split(/[\s,]+/).at(-1) ?? '';
+    return (
+      <>
+        Already published these files with {ran[1]} on {localTime(at)}. Tick <b>Again</b> to publish
+        them again.
+      </>
+    );
+  }
+  if (/ is \S+; pass --again to publish it again/.test(error)) {
+    return (
+      <>
+        The task is closed. Tick <b>Again</b> to publish it again.
+      </>
+    );
+  }
+  return error;
+}
+
+/**
  * Publishes the task with its adapter (W8 phase 3): swarmupd records the attempt, hands the
  * adapter the approved files and records the URL it prints. It runs once for the same files;
  * **Again** runs it once more. The form lists the files and commit the preview reads, and the
@@ -1567,13 +1654,17 @@ export function PublishAdapterForm({
   adapter,
   nav,
   onDone,
+  done: closed = false,
 }: {
   id: string;
   adapter: string;
   nav: Nav;
   onDone: () => void;
+  /** The task is done: swarmupd publishes it only again, so Again stays ticked. */
+  done?: boolean;
 }) {
-  const [again, setAgain] = useState(false);
+  const [ticked, setAgain] = useState(false);
+  const again = closed || ticked;
   const act = useAction();
   const done = useRef<{ url?: string; problems?: string[] } | null>(null);
   const preview = useData<{ commit: string; files: PreviewFile[] }>(`/api/tasks/${q(id)}/preview`);
@@ -1595,9 +1686,19 @@ export function PublishAdapterForm({
         </div>
       )}
       <label className="flex items-center gap-2 text-xs text-fg-3">
-        <input type="checkbox" checked={again} onChange={(e) => setAgain(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={again}
+          disabled={closed}
+          onChange={(e) => setAgain(e.target.checked)}
+        />
         Again: run it even though it ran on these files before
       </label>
+      {closed && (
+        <span className="-mt-1 text-[11px] text-fg-4">
+          The task is done: a publish now runs the adapter again.
+        </span>
+      )}
       <div className="flex items-center gap-2">
         <Button
           kind="primary"
@@ -1630,7 +1731,7 @@ export function PublishAdapterForm({
           {act.busy ? 'Publishing…' : 'Publish now'}
         </Button>
       </div>
-      <ErrorLine error={act.error} />
+      <ErrorLine error={publishRefusal(act.error)} />
     </div>
   );
 }
