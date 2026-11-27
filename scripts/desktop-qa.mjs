@@ -618,7 +618,17 @@ try {
   else if (cmd === 'check') await check();
   else if (cmd === 'sw') {
     const as = args[0] === '--as' ? args[1] : 'human:tester';
-    process.stdout.write(sw(as, ...(args[0] === '--as' ? args.slice(2) : args)));
+    // The command's own output and exit code, failures included: `sw validate` prints its
+    // problems and exits 1.
+    const res = spawnSync(process.execPath, [cli, ...(args[0] === '--as' ? args.slice(2) : args)], {
+      cwd: repo,
+      env: env(as),
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    process.stdout.write(res.stdout ?? '');
+    process.stderr.write(res.stderr ?? '');
+    process.exitCode = res.status ?? 1;
   } else if (
     ['click', 'clicktext', 'type', 'keys', 'key', 'text', 'eval', 'evalf', 'wait', 'shot'].includes(
       cmd,
