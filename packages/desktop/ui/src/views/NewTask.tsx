@@ -182,10 +182,14 @@ export function NewTask({
   /** Opens on Start a workflow, as its button in the form does (the palette's entry). */
   workflow?: boolean;
 }) {
-  const [fromWorkflow, setFromWorkflow] = useState(workflow);
+  // Start a workflow replaces the form: from the form's button with the chosen project's
+  // workflows, from the palette (no project chosen yet) with every project's.
+  const [fromWorkflow, setFromWorkflow] = useState<'project' | 'all' | null>(
+    workflow ? 'all' : null,
+  );
   // The palette's Start a workflow while the form is open moves it to that step too.
   useEffect(() => {
-    if (workflow) setFromWorkflow(true);
+    if (workflow) setFromWorkflow('all');
   }, [workflow]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -271,6 +275,7 @@ export function NewTask({
     return (
       <StartWorkflow
         me={me}
+        root={fromWorkflow === 'project' ? root : undefined}
         onClose={onClose}
         onStarted={onCreated}
         onOpenWorkflows={onOpenWorkflows}
@@ -427,7 +432,7 @@ export function NewTask({
             kind="ghost"
             icon={Workflow}
             title="Start a milestone from one of the project's workflows"
-            onClick={() => setFromWorkflow(true)}
+            onClick={() => setFromWorkflow('project')}
           >
             Start a workflow
           </Button>

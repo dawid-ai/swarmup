@@ -1,0 +1,1 @@
+- **New task** > **Start a workflow** offers only the workflows of the project you chose, and **Open Workflows** when it has none. From the command palette, it lists every project's workflows with the project's name. A workflow with one stage says "1 stage", and the dialog shows no **Start** button when there is nothing to start.

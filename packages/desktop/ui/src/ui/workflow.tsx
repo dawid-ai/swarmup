@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, refreshSoon, useData } from '../api';
 import { Button, ErrorLine, Field, Input, Modal, Select, toast, useAction } from '../components';
 import type { WorkflowInfo } from '../types';
+import { useProjectLabel } from './project-label';
 
 /** The key of a workflow in the dialog's choice: root and id. */
 const keyOf = (w: Pick<WorkflowInfo, 'root' | 'id'>): string => `${w.root}/${w.id}`;
@@ -74,10 +75,21 @@ export function StartWorkflow(props: {
   initial?: string;
   /** Opens the Workflows view, where a person creates one. */
   onOpenWorkflows?: () => void;
+  /**
+   * The project (data root) New task chose: only its workflows are offered. Without it, every
+   * project's workflows are, each with its project's name.
+   */
+  root?: string;
 }) {
   const list = useData<WorkflowInfo[]>('/api/workflows');
-  const usable = useMemo(() => (list.data ?? []).filter((w) => w.ok), [list.data]);
-  const broken = (list.data ?? []).filter((w) => !w.ok);
+  const label = useProjectLabel();
+  const scope = props.root;
+  const mine = useMemo(
+    () => (list.data ?? []).filter((w) => scope === undefined || w.root === scope),
+    [list.data, scope],
+  );
+  const usable = useMemo(() => mine.filter((w) => w.ok), [mine]);
+  const broken = mine.filter((w) => !w.ok);
   const [chosen, setChosen] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
   const [title, setTitle] = useState('');
@@ -96,7 +108,6 @@ export function StartWorkflow(props: {
         return why ? [[k, why] as const] : [];
       })
     : [];
-  const roots = new Set(usable.map((x) => x.root));
   const start = (): void => {
     if (!w || missing.length > 0 || invalid.length > 0) return;
     act.run(async () => {
@@ -111,7 +122,8 @@ export function StartWorkflow(props: {
           ...(title.trim() ? { title: title.trim() } : {}),
         },
       );
-      const ref = roots.size > 1 ? `${w.root}/${res.milestone.id}` : res.milestone.id;
+      // Qualified by its root: a bare id may also name a task of another project.
+      const ref = `${w.root}/${res.milestone.id}`;
       toast(
         res.approved
           ? `Started ${w.id} as ${res.milestone.id}: ${res.created.length} task(s) created`
@@ -128,8 +140,9 @@ export function StartWorkflow(props: {
         {list.data && usable.length === 0 && (
           <div className="flex flex-col items-start gap-2 text-sm text-fg-3" data-no-workflows>
             <p>
-              No workflows yet. Create one in <b>Workflows</b>, under Agents in the sidebar, from a
-              starter template (feature, bug fix, content piece, campaign launch) or blank.
+              {scope === undefined ? 'No workflows yet.' : `${label(scope)} has no workflows yet.`}{' '}
+              Create one in <b>Workflows</b>, under Agents in the sidebar, from a starter template
+              (feature, bug fix, content piece, campaign launch) or blank.
             </p>
             {props.onOpenWorkflows && (
               <Button icon={Workflow} onClick={props.onOpenWorkflows}>
@@ -148,7 +161,7 @@ export function StartWorkflow(props: {
               }}
               options={usable.map((x) => [
                 keyOf(x),
-                `${roots.size > 1 ? `${x.root}: ` : ''}${x.title ?? x.id}`,
+                `${scope === undefined ? `${label(x.root)}: ` : ''}${x.title ?? x.id}`,
               ])}
             />
           </Field>
@@ -157,9 +170,10 @@ export function StartWorkflow(props: {
           <>
             {w.description && <p className="-mt-2 text-xs text-fg-3">{w.description}</p>}
             <p className="-mt-2 text-xs text-fg-4" data-approval={w.approval}>
+              {`${w.stages} ${w.stages === 1 ? 'stage' : 'stages'}. `}
               {w.approval === 'starter'
-                ? `${w.stages} stages. Your start approves the plan, and its tasks are created.`
-                : `${w.stages} stages. The plan waits for your approval in the Inbox.`}
+                ? 'Your start approves the plan, and its tasks are created.'
+                : 'The plan waits for your approval in the Inbox.'}
             </p>
             {Object.entries(w.params).map(([k, p]) => (
               <Field
@@ -212,14 +226,17 @@ export function StartWorkflow(props: {
           </p>
         )}
         <div className="flex items-center gap-2 border-t border-white/6 pt-4">
-          <Button
-            kind="primary"
-            icon={Play}
-            disabled={act.busy || !w || missing.length > 0 || invalid.length > 0}
-            onClick={start}
-          >
-            Start
-          </Button>
+          {/* With nothing to start, Start would do nothing: only Cancel and Open Workflows. */}
+          {!(list.data && usable.length === 0) && (
+            <Button
+              kind="primary"
+              icon={Play}
+              disabled={act.busy || !w || missing.length > 0 || invalid.length > 0}
+              onClick={start}
+            >
+              Start
+            </Button>
+          )}
           <Button kind="ghost" onClick={props.onClose}>
             Cancel
           </Button>
