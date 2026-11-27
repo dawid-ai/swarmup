@@ -333,18 +333,38 @@ export class Improver {
     return best?.[0] ?? own[0];
   }
 
+  /**
+   * Who works an improvement task: the improver (`swarmupd.improve.agent`). When a person asks
+   * for the task and no run would pick it up for the improver here (no such agent is
+   * configured), the person owns it instead, with a line that says why and what to do.
+   */
+  private ownerOf(ws: Workspace): { owner: string; note?: string } {
+    const agent = this.host.config().agent;
+    const actor = ws.actor;
+    const why = actor && isHuman(actor) ? ws.ownerRefusal(agent) : null;
+    if (!why || !actor) return { owner: agent };
+    return {
+      owner: actor,
+      note:
+        `Owner: ${actor}, because ${why}, so no run would pick it up (\`swarmupd.improve.agent\`). ` +
+        'Fold the change into the role file with **Propose a change** in the **Agents** view, ' +
+        'linked to this task, or assign the task to an agent that takes it.',
+    };
+  }
+
   /** Files the improvement task for `f` as `actor`. */
   private file(ws: Workspace, f: AgentFailures, maxAgeDays?: number): TaskMeta {
-    const cfg = this.host.config();
     const rootName = this.rootOf(ws, f);
     const root = ws.roots.find((r) => r.name === rootName);
+    const { owner, note } = this.ownerOf(ws);
+    const body = improveTaskBody(f, maxAgeDays ? { maxAgeDays } : {});
     return ws.newTask(
       {
         title: `Improve ${f.agent}: ${f.subjects.length} failing score(s)`,
         type: 'task',
-        owner: cfg.agent,
+        owner,
         labels: [IMPROVE_LABEL],
-        body: improveTaskBody(f, maxAgeDays ? { maxAgeDays } : {}),
+        body: note ? `${note}\n\n${body}` : body,
       },
       root,
     );
@@ -352,20 +372,21 @@ export class Improver {
 
   /** Files the learn-note improvement task for `agent` (W6) as the acting id of `ws`. */
   private fileNotes(ws: Workspace, agent: string, notes: NoteCandidate[], days?: number): TaskMeta {
-    const cfg = this.host.config();
     const counts = new Map<string, number>();
     for (const n of notes) counts.set(n.note.root, (counts.get(n.note.root) ?? 0) + 1);
     const own = ws.roots.filter((r) => !r.isMirror);
     const best = [...counts]
       .filter(([r]) => own.some((o) => o.name === r))
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
+    const { owner, note } = this.ownerOf(ws);
+    const body = improveNotesBody(agent, notes, days ? { days } : {});
     return ws.newTask(
       {
         title: `Improve ${agent}: fold ${notes.length} learn note(s) into the role`,
         type: 'task',
-        owner: cfg.agent,
+        owner,
         labels: [IMPROVE_LABEL],
-        body: improveNotesBody(agent, notes, days ? { days } : {}),
+        body: note ? `${note}\n\n${body}` : body,
       },
       own.find((r) => r.name === best) ?? own[0],
     );

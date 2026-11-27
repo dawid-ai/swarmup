@@ -1574,7 +1574,9 @@ swarmupd:
 - **Propose an improvement** on an agent's failing scorer in the app files the improvement task
   now, with every kept failing score of the agent, whatever the trigger's settings. **Fold into
   role** on a promote candidate in the **Knowledge** view files the learn-note task for that agent
-  now, with every candidate for it, named before or not.
+  now, with every candidate for it, named before or not. When `agent` is not a configured agent
+  here, so no run would pick the task up, either one goes to the person who asked, with a line
+  that says so; they fold the change in with **Propose a change** or assign the task on.
 - The API: `GET /api/defs/variants` lists each variant with its diff against the base (`diffs`)
   and its benchmark (`benchmark`); `POST /api/defs/variants/<name>/promote` and `.../reject`
   (`{ root?, message }`) and `POST /api/improve` (`{ agent, kind? }`, where `kind: 'notes'` files the learn-note task)
