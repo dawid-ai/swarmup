@@ -31,6 +31,7 @@ import {
   UserRoundPlus,
   X,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import type { Nav } from '../App';
 import { GateActions } from '../ui/gate';
@@ -48,7 +49,7 @@ import {
   Who,
   cx,
 } from '../components';
-import { ago, minutes, ownerlessLabel, tokens } from '../lib/format';
+import { ago, localTime, minutes, ownerlessLabel, tokens } from '../lib/format';
 import {
   dueLabel,
   identity,
@@ -213,8 +214,12 @@ export function TaskPanel({
   const reviewForm = reviewsMe && criteria.length > 0;
   // A publish task is a person's (W8): they post the approved work, then record where it went.
   const publishable = Boolean(open && t?.type === 'publish' && t.owner?.startsWith('human:'));
+  // A done publish task publishes again with Again, so its adapter stays in reach.
+  const republish = Boolean(
+    t?.type === 'publish' && t.status === 'done' && (!t.owner || t.owner.startsWith('human:')),
+  );
   // The adapter its `publish:<name>` label names, which swarmupd runs once on Publish (W8 phase 3).
-  const adapter = publishable ? publishAdapterLabel(t?.labels) : undefined;
+  const adapter = publishable || republish ? publishAdapterLabel(t?.labels) : undefined;
   // A milestone, a parent, or a task that has a brief anyway.
   const briefShown = Boolean(t && (milestone || (data?.children?.length ?? 0) > 0 || data?.brief));
 
@@ -542,6 +547,7 @@ export function TaskPanel({
             <PublishAdapterForm
               id={id}
               adapter={adapter}
+              done={republish}
               nav={nav}
               onDone={() => {
                 setPanel(null);
@@ -1589,6 +1595,33 @@ export function publishAdapterLabel(labels: readonly string[] | undefined): stri
 }
 
 /**
+ * swarmupd's refusal of a publish in the app's words: the CLI's "adapter X already ran on these
+ * files (<event id> by <actor>, <time>); pass --again …" names the adapter and a local time, and
+ * points at **Again** instead of the flag. Any other error as it came.
+ */
+export function publishRefusal(error: string | null): ReactNode {
+  if (!error) return null;
+  const ran = /adapter (\S+) already ran on these files \(([^)]*)\); pass --again/.exec(error);
+  if (ran) {
+    const at = ran[2]!.split(/[\s,]+/).at(-1) ?? '';
+    return (
+      <>
+        Already published these files with {ran[1]} on {localTime(at)}. Tick <b>Again</b> to publish
+        them again.
+      </>
+    );
+  }
+  if (/ is \S+; pass --again to publish it again/.test(error)) {
+    return (
+      <>
+        The task is closed. Tick <b>Again</b> to publish it again.
+      </>
+    );
+  }
+  return error;
+}
+
+/**
  * Publishes the task with its adapter (W8 phase 3): swarmupd records the attempt, hands the
  * adapter the approved files and records the URL it prints. It runs once for the same files;
  * **Again** runs it once more. The form lists the files and commit the preview reads, and the
@@ -1600,13 +1633,17 @@ export function PublishAdapterForm({
   adapter,
   nav,
   onDone,
+  done: closed = false,
 }: {
   id: string;
   adapter: string;
   nav: Nav;
   onDone: () => void;
+  /** The task is done: swarmupd publishes it only again, so Again stays ticked. */
+  done?: boolean;
 }) {
-  const [again, setAgain] = useState(false);
+  const [ticked, setAgain] = useState(false);
+  const again = closed || ticked;
   const act = useAction();
   const done = useRef<{ url?: string; problems?: string[] } | null>(null);
   const preview = useData<{ commit: string; files: PreviewFile[] }>(`/api/tasks/${q(id)}/preview`);
@@ -1628,9 +1665,19 @@ export function PublishAdapterForm({
         </div>
       )}
       <label className="flex items-center gap-2 text-xs text-fg-3">
-        <input type="checkbox" checked={again} onChange={(e) => setAgain(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={again}
+          disabled={closed}
+          onChange={(e) => setAgain(e.target.checked)}
+        />
         Again: run it even though it ran on these files before
       </label>
+      {closed && (
+        <span className="-mt-1 text-[11px] text-fg-4">
+          The task is done: a publish now runs the adapter again.
+        </span>
+      )}
       <div className="flex items-center gap-2">
         <Button
           kind="primary"
@@ -1663,7 +1710,7 @@ export function PublishAdapterForm({
           {act.busy ? 'Publishing…' : 'Publish now'}
         </Button>
       </div>
-      <ErrorLine error={act.error} />
+      <ErrorLine error={publishRefusal(act.error)} />
     </div>
   );
 }

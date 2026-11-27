@@ -2,3 +2,5 @@
 - An event link that opens the task panel, such as one in a score breakdown, scrolls to the event and flashes it after the content above it loads, instead of leaving it below the fold.
 - After swarmupd restarts, such as with **Restart swarmupd**, the sidebar footer shows the new process's pid instead of the old one.
 - The **Automation** view picks up changes made with the `swarmup` command, such as `swarmup triggers off`, within a few seconds and when the window gets focus back, instead of only after you leave the view and come back.
+- A second **Publish now** on the same files says "Already published these files with <adapter> on <date and time>. Tick **Again** to publish them again." instead of the command-line wording with an event id.
+- A done publish task keeps its **Publish** button, with **Again** ticked, so you can publish it again without **Reopen**.
