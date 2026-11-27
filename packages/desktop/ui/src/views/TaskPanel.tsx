@@ -147,6 +147,22 @@ export function TaskPanel({
   const events = threadEvents(data?.events ?? [], written);
   const scroller = useRef<HTMLDivElement>(null);
   const follow = useFollow(scroller, events.length);
+  // Escape closes the panel, as it closes a dialog. It is left alone when a dialog is open on top
+  // or a picker took it (both handle their own Escape), and when it went to a text field, so it
+  // never drops a comment being typed.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const key = (e: KeyboardEvent): void => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      closeRef.current();
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, []);
   /** `pending`: the pending event the write replaces. */
   const wrote = (res: unknown, pending?: string): void => {
     const evs = (res as { events?: OpsEvent[] } | undefined)?.events ?? [];

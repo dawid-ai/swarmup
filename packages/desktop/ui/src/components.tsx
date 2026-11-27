@@ -547,7 +547,9 @@ export function Toaster() {
         <div
           key={t.id}
           role="status"
-          className="animate-rise pointer-events-auto flex items-center gap-3 rounded-xl border border-white/12 bg-ink-800 px-4 py-2.5 text-sm text-fg shadow-[0_20px_50px_-15px_rgba(0,0,0,0.9)]"
+          // A toast sits above dialogs. Without an action it lets clicks through, so it never
+          // keeps a person from the Save or Cancel under it while it shows.
+          className={`animate-rise ${t.action ? 'pointer-events-auto' : 'pointer-events-none'} flex items-center gap-3 rounded-xl border border-white/12 bg-ink-800 px-4 py-2.5 text-sm text-fg shadow-[0_20px_50px_-15px_rgba(0,0,0,0.9)]`}
         >
           <span
             className="h-2 w-2 rounded-full"
