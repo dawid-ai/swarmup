@@ -10,7 +10,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TILE_COLORS, tileOf } from '../ui/src/lib/identity';
 import { Mark, tileImage } from '../ui/src/ui/brand';
-import { Avatar, ProviderMark, Who } from '../ui/src/ui/identity';
+import { Avatar, ProviderMark, StatusTag, Who } from '../ui/src/ui/identity';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean | undefined;
@@ -49,6 +49,14 @@ function sources(dir: string): Array<{ file: string; text: string }> {
       return { file, text: readFileSync(file, 'utf8') };
     });
 }
+
+describe('StatusTag', () => {
+  it('keeps a status and its note on one line, as in To do · unblocked', () => {
+    const tag = render(createElement(StatusTag, { status: 'blocked', unblocked: true }));
+    expect(tag.textContent).toBe('To do· unblocked');
+    expect(tag.className.split(/\s+/)).toContain('whitespace-nowrap');
+  });
+});
 
 describe('tileOf', () => {
   it('gives each known provider its own tile and a person the pink one', () => {

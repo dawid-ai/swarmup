@@ -603,6 +603,38 @@ describe('the New task criteria', () => {
   });
 });
 
+describe('the check builder', () => {
+  it('fits every check name in its select, and checks page-contains after publish', async () => {
+    await mount(
+      createElement(NewTask, {
+        me: 'human:dawid',
+        onClose: vi.fn(),
+        onCreated: vi.fn(),
+        roots: [{ name: 'r' } as never],
+      }),
+    );
+    const modal = document.body.querySelector('[data-new-criteria]')!;
+    await click(modal.querySelector('[data-add-kind="check"]')!);
+    const row = modal.querySelector('[data-draft="0"]')!;
+    const selects = [...row.querySelectorAll('select')];
+    const check = selects[1];
+    const when = selects.at(-1);
+    const names = [...check!.options].map((o) => o.value);
+    expect(names).toContain('page-contains');
+    // A Tailwind width in px against the longest name in the 14 px mono font (about 8.4 px a
+    // character), plus the field's 10 px left padding, 28 px arrow room and border.
+    const rem = Number(/(?:^|\s)w-(\d+)(?:\s|$)/.exec(check!.className)?.[1] ?? 0) / 4;
+    const longest = Math.max(...names.map((n) => n.length));
+    expect(rem * 16).toBeGreaterThanOrEqual(longest * 8.4 + 40);
+
+    expect(when!.value).toBe('');
+    choose(check!, 'page-contains');
+    const after = [...modal.querySelector('[data-draft="0"]')!.querySelectorAll('select')];
+    expect(after.at(-1)!.value).toBe('publish');
+    expect(modal.textContent).not.toContain('check it after publish');
+  });
+});
+
 describe('the inbox review with criteria', () => {
   it('reads the criteria when opened and sends the results with the verdict', async () => {
     const review: InboxItem = {

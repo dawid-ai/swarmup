@@ -4,3 +4,6 @@
 - The **Automation** view picks up changes made with the `swarmup` command, such as `swarmup triggers off`, within a few seconds and when the window gets focus back, instead of only after you leave the view and come back.
 - A second **Publish now** on the same files says "Already published these files with <adapter> on <date and time>. Tick **Again** to publish them again." instead of the command-line wording with an event id.
 - A done publish task keeps its **Publish** button, with **Again** ticked, so you can publish it again without **Reopen**.
+- In **Done when**, the check select shows full check names such as `page-contains` and `readability`, and picking `page-contains` sets **Checked after publish**.
+- The Tasks status pill "To do · unblocked" stays on one line.
+- The Map view of a project without a map links its open "Build the project map" task next to **Create map**.
