@@ -1,2 +1,0 @@
-- `swarmup triggers list` and the app's **Automation** view say a webhook trigger refuses deliveries until its secret is set and 16 or more characters long. Before, they said each delivery files a finding while the listener refused every one.
-- The app's webhook row no longer repeats the secret's name: "secret QA_HOOK_SECRET is shorter than 16 characters in secrets.yml".

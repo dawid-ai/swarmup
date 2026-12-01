@@ -3,6 +3,19 @@
 What changed in each release, for people who use the app. Every change, including the small
 ones, is in [CHANGELOG.md](CHANGELOG.md).
 
+## v0.3.0-beta.29 (2026-11-27)
+
+- **Fixes from testing the app click by click.** Every feature from beta.19 on was tested in the app the way you use it, and what broke is fixed:
+  - Scheduled triggers no longer fire again each time you trust the trigger set after an edit.
+  - **Start a workflow** from **New task** offers only the chosen project's workflows.
+  - Links to an event in a score breakdown scroll to that event.
+  - Benchmarks start your configured `claude` or `codex` command.
+  - New projects from a code template get a code map, not a campaign map.
+  - **Fold into role** works when no improver is set up: the task comes to you.
+- **Smoother app.** **Escape** closes the task panel (not while you're typing or editing a plan), confirmation toasts no longer block the buttons under them, and the **Automation** view and the swarmupd line at the bottom of the sidebar stay current.
+- **Clearer publishing and webhooks.** A repeat publish says when it last ran and to tick **Again**, a done publish task can be published again, a webhook with a too-short secret shows that it refuses deliveries, and repeated deliveries aren't flagged as errors.
+- **Privacy.** A check run no longer writes your local folder path into the task history.
+
 ## v0.3.0-beta.28 (2026-11-26)
 
 - **Typing in the workflow form works.** List fields in a workflow's **Form** tab (**Options**, **After**, **Labels**, **Gate answers**) keep the commas, line breaks and spaces you type. Before, they disappeared as you typed.

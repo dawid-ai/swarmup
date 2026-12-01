@@ -1,1 +1,0 @@
-- **Fold into role** in the **Knowledge** view and **Propose an improvement** work in a project with no improver agent. The improvement task goes to you, with a line that says no improver takes it, instead of failing with "owner claude:improver is not a configured agent".

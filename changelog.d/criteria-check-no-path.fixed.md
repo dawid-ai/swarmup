@@ -1,1 +1,0 @@
-- The `criteria-check` event of **Run checks** and `swarmup criteria check` no longer records the folder it ran in, so a task's history synced to other machines holds no local path. It reads "Checked 1 criterion: all passed." with the right singular, as judge results do.

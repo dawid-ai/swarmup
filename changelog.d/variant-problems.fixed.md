@@ -1,2 +1,0 @@
-- `swarmup defs variants` and the app list a problem with a variant's entry in `swarm.yaml`, such as a `from_ref` variant that is a folder too, under that variant only. Before, every variant showed it, and promoting another variant was refused for it.
-- A `from_ref` or `--defs-ref` that names no commit reports "ref NAME names no commit in this repo" instead of git's command line.

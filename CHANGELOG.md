@@ -6,6 +6,37 @@ in [UPDATES.md](UPDATES.md); this file lists every change.
 Unreleased changes are in [`changelog.d/`](changelog.d/README.md). `scripts/fold-changelog.mjs` folds
 them in at release time (see [RELEASING.md](RELEASING.md)).
 
+## 0.3.0-beta.29 (2026-11-27)
+
+### Fixed
+
+- `swarmup ask`, `assign` and `comment --to human:*` no longer print "note: the message names no task" for a message on a task: the reader sees it with that task's id.
+- `swarmup ask --help` says what each `--reason` means: `direction`, `access`, `irreversible` and `external`.
+- `swarmup bench run` and **Run benchmark** in the app start agents with the machine's `swarmupd.runtimes` command, args and settings, as normal runs do. Before, they always started the plain `claude` or `codex` command, even on a machine set up with a wrapper or a stand-in.
+- The `criteria-check` event of **Run checks** and `swarmup criteria check` no longer records the folder it ran in, so a task's history synced to other machines holds no local path. It reads "Checked 1 criterion: all passed." with the right singular, as judge results do.
+- **New task** > **Start a workflow** offers only the workflows of the project you chose, and **Open Workflows** when it has none. From the command palette, it lists every project's workflows with the project's name. A workflow with one stage says "1 stage", and the dialog shows no **Start** button when there is nothing to start.
+- An event link that opens the task panel, such as one in a score breakdown, scrolls to the event and flashes it after the content above it loads, instead of leaving it below the fold.
+- After swarmupd restarts, such as with **Restart swarmupd**, the sidebar footer shows the new process's pid instead of the old one.
+- The **Automation** view picks up changes made with the `swarmup` command, such as `swarmup triggers off`, within a few seconds and when the window gets focus back, instead of only after you leave the view and come back.
+- A second **Publish now** on the same files names the adapter and the local date and time they went out, and says to tick **Again** to publish them again, instead of the command-line wording with an event id.
+- A done publish task keeps its **Publish** button, with **Again** ticked, so you can publish it again without **Reopen**.
+- In **Done when**, the check select shows full check names such as `page-contains` and `readability`, and picking `page-contains` sets **Checked after publish**.
+- The Tasks status pill "To do · unblocked" stays on one line.
+- The Map view of a project without a map links its open "Build the project map" task next to **Create map**.
+- **Escape** closes the task panel, as it closes a dialog. It leaves the panel open while you type in a field or a dialog is open on top.
+- A confirmation toast no longer blocks clicks on what is under it, such as a dialog's **Save** or **Cancel**.
+- **Fold into role** in the **Knowledge** view and **Propose an improvement** work in a project with no improver agent. The improvement task goes to you, with a line that says no improver takes it, instead of failing with "owner claude:improver is not a configured agent".
+- A duplicate webhook delivery shows in `hooks.log` and the app's **Automation** view as `ignored: duplicate`, not as refused in warning colour: it answers 200 and does nothing again, as before.
+- After **Fold into role** or **Propose an improvement**, the toast says when the task went to you because no improver is configured.
+- `swarmup new-project` starts the map of the template's project type: a code map for `library` and `web-app`, a website map for `docs-site`. Before, those templates got a campaign map, because the new folder held only Markdown files.
+- A trigger with `action: repeat` and no `repeat` key reports "action: repeat needs a `repeat` key" instead of "action: action repeat needs repeat"; the other action checks read the same way.
+- A scheduled trigger no longer fires again each time its trigger set is trusted again: editing any trigger file, then trusting the set, kept firing every `every` trigger in it at once.
+- An unknown command prints "swarmup: unknown command ...", whichever name you ran the command by.
+- `swarmup defs variants` and the app list a problem with a variant's entry in `swarm.yaml`, such as a `from_ref` variant that is a folder too, under that variant only. Before, every variant showed it, and promoting another variant was refused for it.
+- A `from_ref` or `--defs-ref` that names no commit reports "ref NAME names no commit in this repo" instead of git's command line.
+- `swarmup triggers list` and the app's **Automation** view say a webhook trigger refuses deliveries until its secret is set and 16 or more characters long. Before, they said each delivery files a finding while the listener refused every one.
+- The app's webhook row no longer repeats the secret's name: "secret QA_HOOK_SECRET is shorter than 16 characters in secrets.yml".
+
 ## 0.3.0-beta.28 (2026-11-26)
 
 ### Fixed

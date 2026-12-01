@@ -1,1 +1,0 @@
-- An unknown command prints "swarmup: unknown command ..." instead of the old name `ops:`, also when you run the `ops` alias.

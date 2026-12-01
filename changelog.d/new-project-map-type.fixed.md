@@ -1,1 +1,0 @@
-- `swarmup new-project` starts the map of the template's project type: a code map for `library` and `web-app`, a website map for `docs-site`. Before, those templates got a campaign map, because the new folder held only Markdown files.
